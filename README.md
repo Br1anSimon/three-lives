@@ -30,6 +30,17 @@ Plain HTML/CSS/JS with no build step and no dependencies. Works great on a phone
 
 > **Privacy:** A GitHub Pages site can be opened by anyone who has the link, even if the repo is private. The site has `noindex` and an age gate, but give it a name that doesn't stand out.
 
+## Install it as an app on your phone
+
+Once the site is live, open it on your phone:
+
+- **iPhone:** In **Safari**, tap **Share** → **Add to Home Screen** → **Add**.
+- **Android:** In **Chrome**, tap **⋮** → **Install app** (or **Add to Home screen**).
+
+It opens full-screen with its own icon and works offline after the first visit.
+
+> **After you edit files:** bump `VERSION` in `sw.js` (for example `v1` → `v2`) so installed copies pick up the change.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the folder:

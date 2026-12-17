@@ -751,6 +751,11 @@
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
+  /* ---------- installable app (offline support) ---------- */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+
   /* ---------- boot ---------- */
   loadSaved();
   if (S) renderSetup.forced = true; // show resume prompt first
