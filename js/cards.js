@@ -8,7 +8,18 @@
 window.CARDS = [
   { id: 'stump', title: 'Stump Me', type: 'contest', time: null, timeLabel: '5 touches', art: 'mask',
     setup: '{sub} is blindfolded. {dom} uses 5 different sensations, and {sub} guesses each one.',
-    lose: [{ who: 'sub', text: 'Gets 2 or more wrong' }, { who: 'dom', text: '{sub} gets all 5 right' }] },
+    lose: [{ who: 'sub', text: 'Gets 2 or more wrong' }, { who: 'dom', text: '{sub} gets all 5 right' }],
+    ideas: {
+      button: 'Sensation ideas',
+      title: 'Sensation ideas',
+      groups: [
+        { name: 'Body', items: [['👆', 'Fingertips'], ['💅', 'Fingernails'], ['💋', 'Lips'], ['👅', 'Tongue'], ['🦷', 'Light bite'], ['🌬️', 'Breath'], ['💇', 'Hair'], ['✋', 'Back of hand'], ['👁️', 'Eyelash flutter']] },
+        { name: 'Temperature', items: [['🧊', 'Ice cube'], ['🥄', 'Cold spoon'], ['☕', 'Warm mug']] },
+        { name: 'Texture', items: [['🪶', 'Feather'], ['🖌️', 'Makeup brush'], ['🎀', 'Silk tie or scarf'], ['🧦', 'Fuzzy sock'], ['🪥', 'Soft toothbrush'], ['💍', 'Metal ring']] },
+        { name: 'Pressure', items: [['🖊️', 'Pen cap'], ['🍴', 'Fork (gentle)'], ['😘', 'Still kiss']] }
+      ],
+      tip: 'Make it harder: use two similar ones back to back (fingertip → lips, feather → brush), or put one somewhere unexpected.'
+    } },
 
   { id: 'hands', title: 'Hands Behind Back', type: 'rule', time: 120, art: 'cuffs',
     setup: '{sub} keeps their hands behind their back.',

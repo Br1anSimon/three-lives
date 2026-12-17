@@ -355,6 +355,34 @@ b.n.sub { color: var(--blush); }
 .wild { padding: 14px; display: grid; gap: 12px; }
 .replay-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+.ideas-btn {
+  width: 100%;
+  border-color: var(--gold); color: var(--gold);
+  background: rgba(255, 201, 77, .07);
+}
+
+/* ideas modal */
+.idea-group { margin-bottom: 16px; }
+.idea-group .label { display: block; margin-bottom: 8px; }
+.idea-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.idea {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 6px; min-height: 88px; text-align: center;
+  background: #0e0709; border: 1px solid var(--line); border-radius: 14px;
+}
+.idea-icon {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.45rem; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #fff1f3, #ffc2cb 60%, #ff8ea0);
+  border: 2px solid var(--red);
+  box-shadow: 0 0 12px rgba(229, 22, 43, .35);
+}
+.idea-label { font-size: .8rem; font-weight: 600; line-height: 1.2; color: var(--text); }
+.idea-tip {
+  font-size: .9rem; margin: 4px 0 16px; padding: 12px 14px;
+  border-left: 3px solid var(--red); background: rgba(229, 22, 43, .08); border-radius: 0 10px 10px 0;
+}
+
 /* ---------- end screens ---------- */
 .big-choice .btn { font-size: 1.2rem; padding: 18px; }
 .over .row { margin-top: 12px; }

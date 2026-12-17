@@ -474,7 +474,11 @@
       ? `<button class="btn life undo" data-action="life" data-p="${p}">↺ Undo ${name(p)}</button>`
       : `<button class="btn life" data-action="life" data-p="${p}"><span class="lb-icon">${HEART_ICON}</span>${name(p)} lost a life</button>`;
 
+    const ideasBtn = card.ideas
+      ? `<button class="btn ideas-btn" data-action="ideas" data-id="${card.id}">💡 ${card.ideas.button}</button>` : '';
+
     return `
+      ${ideasBtn}
       ${timerBlock}
       <div class="life-btns">${lifeBtn(c.dom)}${lifeBtn(1 - c.dom)}</div>
       <div class="row">
@@ -645,6 +649,21 @@
     'age-yes'() { store.set(AGE, true); render(); },
     resume() { renderSetup.forced = false; render(); requestWake(); },
     rules() { rulesModal(); },
+    ideas(b) {
+      const card = byId[b.dataset.id];
+      if (!card || !card.ideas) return;
+      const ideas = card.ideas;
+      openModal(`
+        <h3>💡 ${ideas.title}</h3>
+        ${ideas.groups.map(g => `
+          <div class="idea-group">
+            <div class="label">${g.name}</div>
+            <div class="idea-grid">${g.items.map(([icon, label]) =>
+              `<div class="idea"><span class="idea-icon">${icon}</span><span class="idea-label">${label}</span></div>`).join('')}</div>
+          </div>`).join('')}
+        ${ideas.tip ? `<p class="idea-tip">${ideas.tip}</p>` : ''}
+        <button class="btn primary big" data-action="close-modal">Got it</button>`);
+    },
     menu() { menuModal(); },
     'close-modal'() { closeModal(); },
     'confirm-ok'() { const fn = pendingConfirm; closeModal(); fn && fn(); },
