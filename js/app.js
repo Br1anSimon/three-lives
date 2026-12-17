@@ -1,0 +1,760 @@
+/* Three Lives — game logic */
+(function () {
+  'use strict';
+
+  const STORE = 'threeLives.game.v1';
+  const PREFS = 'threeLives.prefs.v1';
+  const AGE = 'threeLives.age.v1';
+
+  const app = document.getElementById('app');
+  const modalRoot = document.getElementById('modal-root');
+  const toastEl = document.getElementById('toast');
+
+  const byId = Object.fromEntries(CARDS.map(c => [c.id, c]));
+  const DECK_IDS = CARDS.filter(c => !c.excluded).map(c => c.id);
+
+  let S = null;            // game state
+  let timer = blankTimer();
+  let tickHandle = null;
+  let justDrew = false;
+  let lastLost = null;     // {p, idx} for heart-break animation
+  let pendingConfirm = null;
+  let audioCtx = null;
+  let wakeLock = null;
+  let lastBeepSec = null;
+
+  /* ---------- storage ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+
+  function save() {
+    if (!S) { store.del(STORE); return; }
+    const t = { ...timer };
+    if (t.running) { t.remaining = Math.max(0, t.endsAt - Date.now()); t.running = false; }
+    store.set(STORE, { S, timer: t });
+  }
+
+  function loadSaved() {
+    const d = store.get(STORE);
+    if (d && d.S && d.S.players && d.S.phase && d.S.phase !== 'over') {
+      S = d.S;
+      timer = d.timer ? { ...blankTimer(), ...d.timer, running: false } : blankTimer();
+    }
+  }
+
+  /* ---------- helpers ---------- */
+  function blankTimer() { return { duration: 0, remaining: 0, running: false, endsAt: 0, done: false }; }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const name = i => esc(S.players[i].name);
+
+  function roleCtx() {
+    const c = S.current;
+    const dom = c ? c.dom : S.drawer;
+    return { dom, sub: 1 - dom, drawer: S.drawer, partner: 1 - S.drawer };
+  }
+
+  function fill(text, ctx) {
+    return text.replace(/\{(dom|sub|drawer|partner)\}/g, (_, k) => {
+      const i = ctx[k];
+      const cls = k === 'dom' || k === 'sub' ? k : (i === ctx.dom ? 'dom' : 'sub');
+      return `<b class="n ${cls}">${name(i)}</b>`;
+    });
+  }
+
+  function fmt(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function toast(msg) {
+    toastEl.innerHTML = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 2800);
+  }
+
+  function heartsHTML(p) {
+    const lives = S.players[p].lives;
+    let out = '';
+    for (let i = 0; i < 3; i++) {
+      const full = i < lives;
+      const breaking = lastLost && lastLost.p === p && lastLost.idx === i;
+      out += `<span class="h ${full ? 'full' : 'empty'} ${breaking ? 'breaking' : ''}">${HEART_ICON}</span>`;
+    }
+    return `<div class="hearts" aria-label="${lives} lives">${out}</div>`;
+  }
+
+  /* ---------- audio / haptics / wake lock ---------- */
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+
+  function beep(freq = 880, dur = 0.12, delay = 0, vol = 0.18) {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  }
+
+  function alarm() {
+    beep(988, 0.18, 0); beep(988, 0.18, 0.28); beep(1318, 0.45, 0.56, 0.22);
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) { /* ignore */ }
+  }
+
+  async function requestWake() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) { wakeLock = null; }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S && S.phase === 'play') requestWake();
+  });
+
+  /* ---------- timer ---------- */
+  function setupTimer(card) {
+    stopTick();
+    timer = blankTimer();
+    if (card && card.time) { timer.duration = card.time; timer.remaining = card.time * 1000; }
+  }
+
+  function startTimer() {
+    if (!timer.duration) return;
+    ensureAudio();
+    if (timer.done || timer.remaining <= 0) { timer.remaining = timer.duration * 1000; timer.done = false; }
+    timer.running = true;
+    timer.endsAt = Date.now() + timer.remaining;
+    lastBeepSec = null;
+    stopTick();
+    tickHandle = setInterval(tick, 200);
+    updateTimerUI();
+  }
+
+  function pauseTimer() {
+    if (!timer.running) return;
+    timer.remaining = Math.max(0, timer.endsAt - Date.now());
+    timer.running = false;
+    stopTick();
+    updateTimerUI();
+    save();
+  }
+
+  function resetTimer() {
+    stopTick();
+    timer.running = false;
+    timer.done = false;
+    timer.remaining = timer.duration * 1000;
+    updateTimerUI();
+    save();
+  }
+
+  function stopTick() { if (tickHandle) { clearInterval(tickHandle); tickHandle = null; } }
+
+  function tick() {
+    const rem = timer.endsAt - Date.now();
+    if (rem <= 0) {
+      timer.remaining = 0;
+      timer.running = false;
+      timer.done = true;
+      stopTick();
+      alarm();
+      const card = document.querySelector('.face.front .card');
+      if (card) { card.classList.remove('times-up'); void card.offsetWidth; card.classList.add('times-up'); }
+      toast('⏰ Time’s up!');
+      save();
+    } else {
+      timer.remaining = rem;
+      const sec = Math.ceil(rem / 1000);
+      if (sec <= 5 && sec !== lastBeepSec) { lastBeepSec = sec; beep(660, 0.07, 0, 0.1); }
+    }
+    updateTimerUI();
+  }
+
+  function updateTimerUI() {
+    const box = document.querySelector('.timer');
+    if (!box) return;
+    const t = box.querySelector('.time');
+    const btn = box.querySelector('[data-action="timer-toggle"]');
+    t.textContent = fmt(timer.remaining);
+    box.classList.toggle('running', timer.running);
+    box.classList.toggle('done', timer.done);
+    box.classList.toggle('low', timer.running && timer.remaining <= 10000);
+    btn.textContent = timer.running ? 'Pause' : timer.done ? 'Restart' : (timer.remaining < timer.duration * 1000 ? 'Resume' : 'Start');
+  }
+
+  /* ---------- game clock ---------- */
+  function elapsed() { return Date.now() - S.startedAt; }
+  function timeUp() { return S.cap > 0 && elapsed() >= S.cap * 60000; }
+
+  function updateClock() {
+    const el = document.getElementById('clock');
+    if (!el || !S) return;
+    if (S.cap > 0) {
+      const left = S.cap * 60000 - elapsed();
+      el.textContent = left > 0 ? `${fmt(left)} left` : 'Time’s up: finish this round';
+      el.classList.toggle('over', left <= 0);
+    } else {
+      el.textContent = fmt(elapsed());
+    }
+  }
+  setInterval(updateClock, 1000);
+
+  /* ---------- game flow ---------- */
+  function newGame(opts) {
+    const first = opts.first === 'coin' ? (Math.random() < 0.5 ? 0 : 1) : Number(opts.first);
+    S = {
+      players: [{ name: opts.p1, lives: 3 }, { name: opts.p2, lives: 3 }],
+      drawer: first,
+      deck: shuffle(DECK_IDS),
+      discard: [],
+      current: null,
+      nextDom: null,
+      safeword: opts.safeword,
+      cap: opts.cap,
+      startedAt: Date.now(),
+      phase: 'play',
+      winner: null,
+      role: null
+    };
+    timer = blankTimer();
+    store.set(PREFS, { p1: opts.p1, p2: opts.p2, safeword: opts.safeword, cap: opts.cap });
+    save();
+    requestWake();
+    render();
+    if (opts.first === 'coin') toast(`🪙 Coin flip: <b>${name(first)}</b> draws first`);
+  }
+
+  function draw() {
+    if (!S || S.current) return;
+    ensureAudio();
+    if (timeUp()) { resolveTime(); return; }
+    if (!S.deck.length) {
+      S.deck = shuffle(S.discard);
+      S.discard = [];
+      toast('Deck reshuffled');
+    }
+    const id = S.deck.pop();
+    const dom = S.nextDom !== null && S.nextDom !== undefined ? S.nextDom : S.drawer;
+    S.nextDom = null;
+    S.current = { id, dom, lost: [false, false] };
+    setupTimer(byId[id]);
+    justDrew = true;
+    save();
+    render();
+  }
+
+  function finishRound(sameDrawer = false) {
+    stopTick();
+    timer = blankTimer();
+    if (S.current) S.discard.push(S.current.id);
+    S.current = null;
+    lastLost = null;
+
+    const out = S.players.map(p => p.lives <= 0);
+    if (out[0] && out[1]) { S.phase = 'sudden'; }
+    else if (out[0]) { gameOver(1); return; }
+    else if (out[1]) { gameOver(0); return; }
+    else if (timeUp()) { resolveTime(); return; }
+    else if (!sameDrawer) { S.drawer = 1 - S.drawer; }
+
+    save();
+    render();
+  }
+
+  function resolveTime() {
+    const [a, b] = S.players.map(p => p.lives);
+    if (a > b) gameOver(0);
+    else if (b > a) gameOver(1);
+    else { S.phase = 'sudden'; save(); render(); }
+  }
+
+  function gameOver(winner) {
+    stopTick();
+    toastEl.classList.remove('show');
+    S.phase = 'over';
+    S.winner = winner;
+    S.current = null;
+    save();
+    render();
+  }
+
+  function loseLife(p) {
+    const c = S.current;
+    if (!c) return;
+    const pl = S.players[p];
+    if (c.lost[p]) {
+      c.lost[p] = false;
+      pl.lives = Math.min(3, pl.lives + 1);
+      lastLost = null;
+    } else {
+      c.lost[p] = true;
+      pl.lives = Math.max(0, pl.lives - 1);
+      lastLost = { p, idx: pl.lives };
+      try { navigator.vibrate && navigator.vibrate(80); } catch (e) { /* ignore */ }
+      beep(220, 0.25, 0, 0.15);
+      if (pl.lives === 0) toast(`💔 <b>${name(p)}</b> is out of lives. Finish the round, then end it.`);
+    }
+    save();
+    render();
+  }
+
+  /* ---------- views ---------- */
+  function cardBack() {
+    return `
+      <div class="card-back">
+        <div class="cb-inner">
+          <div class="cb-medal">${ART.lips}</div>
+          <div class="cb-logo">Three <span>Lives</span></div>
+          <div class="cb-hearts">${HEART_ICON}${HEART_ICON}${HEART_ICON}</div>
+        </div>
+      </div>`;
+  }
+
+  function cardFront(card, ctx, opts = {}) {
+    const typeLabel = card.type === 'rule' ? '🔒 Rule' : card.type === 'contest' ? '⚔️ Contest' : '✨ Bonus';
+    const timeLabel = card.time ? `${fmt(card.time * 1000)}` : (card.timeLabel || '');
+    const showRoles = ctx && card.type !== 'special' && card.id !== 'sudden';
+    const whoLabel = w => w === 'both' ? 'Either' : name(ctx[w]);
+    const loseList = card.lose.length ? `
+      <div class="lose">
+        <div class="lose-head"><span>Lose a life if</span></div>
+        <ul>${card.lose.map(l => `<li><span class="who ${l.who}">${whoLabel(l.who)}</span><span>${fill(l.text, ctx)}</span></li>`).join('')}</ul>
+      </div>` : '';
+    return `
+      <article class="card ${card.type}">
+        <span class="corner tl">${HEART_ICON}</span><span class="corner tr">${HEART_ICON}</span>
+        <span class="corner bl">${HEART_ICON}</span><span class="corner br">${HEART_ICON}</span>
+        <div class="card-top">
+          <span class="badge ${card.type}">${typeLabel}</span>
+          ${timeLabel ? `<span class="pill-time">${card.time ? '⏱ ' : ''}${timeLabel}</span>` : ''}
+        </div>
+        <div class="medal">${ART[card.art]}</div>
+        <div class="num">${opts.replay ? 'Replay · ' : ''}No. ${card.excluded ? '∞' : card.n}</div>
+        <h2 class="card-title">${card.title}</h2>
+        ${showRoles ? `<div class="roles"><span class="chip dom">Dom · ${name(ctx.dom)}</span><span class="chip sub">Sub · ${name(ctx.sub)}</span></div>` : ''}
+        <p class="setup-text">${fill(card.setup, ctx)}</p>
+        ${loseList}
+        ${card.note ? `<p class="note">${card.note}</p>` : ''}
+      </article>`;
+  }
+
+  function renderGate() {
+    app.innerHTML = `
+      <main class="screen gate">
+        <div class="brand">
+          <div class="brand-art">${ART.lips}</div>
+          <h1 class="logo">Three <span>Lives</span></h1>
+          <p class="tag">An adult game for two consenting partners.</p>
+        </div>
+        <div class="panel gate-panel">
+          <p>You must be 18 or older to enter.</p>
+          <button class="btn primary big" data-action="age-yes">I’m 18+, let me in</button>
+          <a class="btn ghost big" href="https://www.google.com" rel="noreferrer">Leave</a>
+        </div>
+      </main>`;
+  }
+
+  function renderSetup() {
+    const pr = store.get(PREFS) || {};
+    const cap = pr.cap !== undefined ? pr.cap : 30;
+    const capOpt = (v, label) => `<label class="pill"><input type="radio" name="cap" value="${v}" ${cap === v ? 'checked' : ''}><span>${label}</span></label>`;
+    const resume = S && S.phase !== 'over' ? `
+      <div class="panel resume">
+        <div><b>Game in progress</b><br><span class="muted">${name(0)} ${S.players[0].lives}♥ · ${name(1)} ${S.players[1].lives}♥</span></div>
+        <button class="btn primary" data-action="resume">Resume</button>
+      </div>` : '';
+    app.innerHTML = `
+      <main class="screen setup">
+        <div class="brand">
+          <div class="brand-art">${ART.lips}</div>
+          <h1 class="logo">Three <span>Lives</span></h1>
+          <p class="tag">A foreplay card game for two switches</p>
+        </div>
+        ${resume}
+        <form id="setup-form" class="panel form" autocomplete="off">
+          <div class="field-row">
+            <label class="field"><span class="label">Player 1</span><input name="p1" maxlength="16" placeholder="Name" value="${esc(pr.p1 || '')}"></label>
+            <label class="field"><span class="label">Player 2</span><input name="p2" maxlength="16" placeholder="Name" value="${esc(pr.p2 || '')}"></label>
+          </div>
+          <label class="field"><span class="label">Safeword</span><input name="safeword" maxlength="20" placeholder="e.g. red" value="${esc(pr.safeword || '')}"></label>
+          <div class="field"><span class="label">Time limit</span>
+            <div class="pills">${capOpt(0, 'Off')}${capOpt(20, '20 min')}${capOpt(30, '30 min')}${capOpt(45, '45 min')}</div>
+          </div>
+          <div class="field"><span class="label">Who draws first?</span>
+            <div class="pills">
+              <label class="pill"><input type="radio" name="first" value="0"><span>Player 1</span></label>
+              <label class="pill"><input type="radio" name="first" value="1"><span>Player 2</span></label>
+              <label class="pill"><input type="radio" name="first" value="coin" checked><span>🪙 Coin flip</span></label>
+            </div>
+          </div>
+          <p class="muted small">Before you start: agree on hard limits and whether marks are OK. Have ice and a blindfold ready.</p>
+          <button class="btn primary big" type="submit">Start the game</button>
+          <button class="btn ghost big" type="button" data-action="rules">How to play</button>
+        </form>
+      </main>`;
+  }
+
+  function controlsHTML(card) {
+    const c = S.current;
+    const d = S.drawer;
+    if (card.special === 'confession') {
+      return `<button class="btn primary big" data-action="special-done">Done. ${name(d)} draws again</button>`;
+    }
+    if (card.special === 'mercy') {
+      if (S.players[d].lives < 3) {
+        return `<button class="btn primary big" data-action="mercy-life">♥ Give ${name(d)} a life back</button>`;
+      }
+      return `
+        <p class="ctrl-label">${name(d)} has all 3 lives. Who plays Dom on the next card?</p>
+        <div class="row">
+          <button class="btn primary" data-action="mercy-dom" data-p="0">${name(0)}</button>
+          <button class="btn primary" data-action="mercy-dom" data-p="1">${name(1)}</button>
+        </div>`;
+    }
+    if (card.special === 'wildcard') {
+      const pool = [...new Set(S.discard)].filter(id => byId[id].type !== 'special');
+      if (!pool.length) {
+        return `<p class="ctrl-label">Nothing to replay yet.</p>
+          <button class="btn primary big" data-action="special-done">${name(d)} draws again</button>`;
+      }
+      return `
+        <div class="panel wild">
+          <p class="ctrl-label">Who plays Dom?</p>
+          <div class="pills center">
+            <label class="pill"><input type="radio" name="wild-dom" value="0" ${d === 0 ? 'checked' : ''}><span>${name(0)}</span></label>
+            <label class="pill"><input type="radio" name="wild-dom" value="1" ${d === 1 ? 'checked' : ''}><span>${name(1)}</span></label>
+          </div>
+          <p class="ctrl-label">Pick a card to replay</p>
+          <div class="replay-list">${pool.map(id => `<button class="btn small" data-action="replay" data-id="${id}">${byId[id].title}</button>`).join('')}</div>
+        </div>`;
+    }
+
+    const timerBlock = card.time ? `
+      <div class="timer panel">
+        <div class="time">${fmt(timer.remaining)}</div>
+        <div class="timer-btns">
+          <button class="btn primary" data-action="timer-toggle">Start</button>
+          <button class="btn ghost" data-action="timer-reset" aria-label="Reset timer">↺</button>
+        </div>
+      </div>` : `<div class="no-timer">No timer: play it out</div>`;
+
+    const lifeBtn = p => c.lost[p]
+      ? `<button class="btn life undo" data-action="life" data-p="${p}">↺ Undo ${name(p)}</button>`
+      : `<button class="btn life" data-action="life" data-p="${p}"><span class="lb-icon">${HEART_ICON}</span>${name(p)} lost a life</button>`;
+
+    return `
+      ${timerBlock}
+      <div class="life-btns">${lifeBtn(c.dom)}${lifeBtn(1 - c.dom)}</div>
+      <div class="row">
+        <button class="btn safeword" data-action="safeword">${S.safeword ? `Safeword: “${esc(S.safeword)}”` : 'Safeword'}</button>
+        <button class="btn primary" data-action="end">End round →</button>
+      </div>
+      ${card.special === 'undress' ? `<button class="btn link" data-action="redraw">Nothing left to take off? Redraw</button>` : ''}`;
+  }
+
+  function renderGame() {
+    const c = S.current;
+    const ctx = roleCtx();
+    const playerPanel = i => {
+      const tag = c ? (c.dom === i ? 'Dom' : 'Sub') : (S.drawer === i ? 'Your draw' : '');
+      const cls = c ? (c.dom === i ? 'dom' : 'sub') : (S.drawer === i ? 'next' : '');
+      return `
+        <div class="player panel ${S.drawer === i ? 'active' : ''} ${cls}">
+          <div class="pname">${name(i)}</div>
+          <div class="role-tag">${tag}</div>
+          ${heartsHTML(i)}
+        </div>`;
+    };
+
+    let table;
+    if (c) {
+      const card = byId[c.id];
+      table = `
+        <div class="flip ${justDrew ? '' : 'flipped no-anim'}" id="flip">
+          <div class="flip-inner">
+            <div class="face back">${cardBack()}</div>
+            <div class="face front">${cardFront(card, ctx, { replay: c.replay })}</div>
+          </div>
+        </div>
+        <section class="controls">${controlsHTML(card)}</section>`;
+    } else {
+      const override = S.nextDom !== null && S.nextDom !== undefined
+        ? `<p class="deck-note">${name(S.nextDom)} plays Dom on this card</p>` : '';
+      table = `
+        <div class="deck-area">
+          <button class="deck" data-action="draw" aria-label="Draw a card">${cardBack()}</button>
+          <p class="deck-hint"><b class="n">${name(S.drawer)}</b>, tap the deck to draw</p>
+          ${override}
+          <p class="deck-count">${S.deck.length} card${S.deck.length === 1 ? '' : 's'} left</p>
+        </div>`;
+    }
+
+    app.innerHTML = `
+      <main class="screen game">
+        <div class="topbar">
+          <button class="icon-btn" data-action="menu" aria-label="Menu">☰</button>
+          <div class="clock" id="clock"></div>
+          <button class="icon-btn" data-action="rules" aria-label="How to play">?</button>
+        </div>
+        <section class="players">${playerPanel(0)}${playerPanel(1)}</section>
+        <section class="table">${table}</section>
+      </main>`;
+
+    updateClock();
+    if (c) updateTimerUI();
+
+    if (justDrew) {
+      justDrew = false;
+      const flip = document.getElementById('flip');
+      requestAnimationFrame(() => requestAnimationFrame(() => flip && flip.classList.add('flipped')));
+    }
+    lastLost = null;
+  }
+
+  function renderSudden() {
+    const card = byId.sudden;
+    app.innerHTML = `
+      <main class="screen sudden">
+        <h1 class="logo small">Tied <span>up</span></h1>
+        <p class="tag">You’re even. One staring contest decides it.</p>
+        <div class="flip flipped no-anim"><div class="flip-inner"><div class="face front">${cardFront(card, null)}</div></div></div>
+        <section class="controls">
+          <p class="ctrl-label">Who looked away first?</p>
+          <div class="row">
+            <button class="btn primary" data-action="sudden" data-p="0">${name(0)}</button>
+            <button class="btn primary" data-action="sudden" data-p="1">${name(1)}</button>
+          </div>
+        </section>
+      </main>`;
+  }
+
+  function renderOver() {
+    const w = S.winner;
+    const chooser = !S.role ? `
+      <p class="tag">${name(w)}, your call for the rest of the night:</p>
+      <div class="row big-choice">
+        <button class="btn primary big" data-action="role" data-r="Dom">😈 Dom</button>
+        <button class="btn big" data-action="role" data-r="Sub">😇 Sub</button>
+      </div>` : `
+      <div class="verdict panel">
+        <div class="v-name">${name(w)}</div>
+        <div class="v-role">is <span>${S.role}</span> tonight</div>
+        <div class="v-sub">${name(1 - w)}, you’re ${S.role === 'Dom' ? 'Sub' : 'Dom'}. Have fun.</div>
+      </div>`;
+    app.innerHTML = `
+      <main class="screen over">
+        <div class="brand">
+          <div class="brand-art big">${ART.kiss}</div>
+          <h1 class="logo">${name(w)} <span>wins</span></h1>
+          <p class="muted">${name(0)} ${S.players[0].lives}♥ · ${name(1)} ${S.players[1].lives}♥</p>
+        </div>
+        ${chooser}
+        <div class="row">
+          <button class="btn" data-action="again">Rematch</button>
+          <button class="btn ghost" data-action="new">New game</button>
+        </div>
+      </main>`;
+  }
+
+  function render() {
+    if (!store.get(AGE)) { renderGate(); return; }
+    if (!S || S.phase === 'setup' || renderSetup.forced) { renderSetup(); return; }
+    if (S.phase === 'play') renderGame();
+    else if (S.phase === 'sudden') renderSudden();
+    else if (S.phase === 'over') renderOver();
+  }
+
+  /* ---------- modals ---------- */
+  function openModal(html) {
+    modalRoot.innerHTML = `<div class="modal-backdrop"><div class="modal panel" role="dialog" aria-modal="true">${html}</div></div>`;
+  }
+  function closeModal() { modalRoot.innerHTML = ''; pendingConfirm = null; }
+
+  function confirmModal({ title, body, ok, cancel = 'Cancel', danger = false, onOk }) {
+    pendingConfirm = onOk;
+    openModal(`
+      <h3>${title}</h3>
+      <p>${body}</p>
+      <div class="row">
+        <button class="btn ghost" data-action="close-modal">${cancel}</button>
+        <button class="btn ${danger ? 'safeword-solid' : 'primary'}" data-action="confirm-ok">${ok}</button>
+      </div>`);
+  }
+
+  function rulesModal() {
+    openModal(`
+      <h3>How to play</h3>
+      <ul class="rules">
+        <li><b>Roles:</b> Whoever draws is Dom for that round.</li>
+        <li><b>Timer:</b> The Sub starts it. The app beeps when time’s up.</li>
+        <li><b>🔒 Rule cards:</b> you only lose a life if you break your rule. <b>⚔️ Contest cards:</b> someone usually loses one.</li>
+        <li><b>One per round:</b> Each person can lose at most one life per round. The round keeps going after a slip-up.</li>
+        <li><b>Calling it:</b> Either of you can call it. If it’s obvious, it counts. If you’d have to argue, it doesn’t.</li>
+        <li><b>Safeword:</b> Ends the round, and any lives lost that round come back. Saying no or stop never costs a life.</li>
+        <li><b>Winning:</b> First to lose all 3 lives loses. If the time limit runs out, whoever has more lives wins. Tied? Sudden Death.</li>
+        <li><b>The prize:</b> The winner picks whether they Dom or Sub for the rest of the night.</li>
+      </ul>
+      <button class="btn primary big" data-action="close-modal">Got it</button>`);
+  }
+
+  function menuModal() {
+    openModal(`
+      <h3>Menu</h3>
+      <div class="menu-list">
+        <button class="btn big" data-action="rules">How to play</button>
+        <button class="btn big" data-action="restart">Restart with the same players</button>
+        <button class="btn big ghost" data-action="quit">Quit to setup</button>
+        <button class="btn big ghost" data-action="close-modal">Close</button>
+      </div>`);
+  }
+
+  /* ---------- actions ---------- */
+  const actions = {
+    'age-yes'() { store.set(AGE, true); render(); },
+    resume() { renderSetup.forced = false; render(); requestWake(); },
+    rules() { rulesModal(); },
+    menu() { menuModal(); },
+    'close-modal'() { closeModal(); },
+    'confirm-ok'() { const fn = pendingConfirm; closeModal(); fn && fn(); },
+    draw() { draw(); },
+    'timer-toggle'() { timer.running ? pauseTimer() : startTimer(); },
+    'timer-reset'() { resetTimer(); },
+    life(b) { loseLife(Number(b.dataset.p)); },
+    end() { finishRound(); },
+    safeword() {
+      pauseTimer();
+      confirmModal({
+        title: 'Safeword',
+        body: 'The round ends now, and any lives lost this round come back. Take a breath and check in with each other.',
+        ok: 'End the round', cancel: 'Back', danger: true,
+        onOk() {
+          const c = S.current;
+          if (c) c.lost.forEach((l, p) => { if (l) S.players[p].lives = Math.min(3, S.players[p].lives + 1); });
+          finishRound();
+          toast('Round ended. No lives lost.');
+        }
+      });
+    },
+    redraw() {
+      stopTick();
+      const id = S.current.id;
+      S.deck.splice(Math.floor(Math.random() * (S.deck.length + 1)), 0, id);
+      S.current = null;
+      timer = blankTimer();
+      save(); render();
+      toast(`${name(S.drawer)}, draw again`);
+    },
+    'special-done'() { finishRound(true); },
+    'mercy-life'() {
+      const d = S.drawer;
+      S.players[d].lives = Math.min(3, S.players[d].lives + 1);
+      toast(`♥ ${name(d)} got a life back`);
+      finishRound(true);
+    },
+    'mercy-dom'(b) {
+      const p = Number(b.dataset.p);
+      S.nextDom = p;
+      finishRound(true);
+      toast(`${name(p)} plays Dom on the next card`);
+    },
+    replay(b) {
+      const id = b.dataset.id;
+      const picked = document.querySelector('input[name="wild-dom"]:checked');
+      const dom = picked ? Number(picked.value) : S.drawer;
+      S.discard.push(S.current.id);
+      const idx = S.discard.indexOf(id);
+      if (idx > -1) S.discard.splice(idx, 1);
+      S.current = { id, dom, lost: [false, false], replay: true };
+      setupTimer(byId[id]);
+      justDrew = true;
+      save(); render();
+    },
+    sudden(b) { gameOver(1 - Number(b.dataset.p)); },
+    role(b) { S.role = b.dataset.r; save(); render(); },
+    again() {
+      const pr = { p1: S.players[0].name, p2: S.players[1].name, safeword: S.safeword, cap: S.cap, first: String(1 - S.winner) };
+      newGame(pr);
+    },
+    new() { S = null; save(); render(); },
+    restart() {
+      confirmModal({
+        title: 'Restart?', body: 'Everyone goes back to 3 lives with a fresh deck.', ok: 'Restart',
+        onOk() { newGame({ p1: S.players[0].name, p2: S.players[1].name, safeword: S.safeword, cap: S.cap, first: 'coin' }); }
+      });
+    },
+    quit() {
+      confirmModal({
+        title: 'Quit this game?', body: 'Your progress will be cleared.', ok: 'Quit', danger: true,
+        onOk() { stopTick(); S = null; save(); render(); }
+      });
+    }
+  };
+
+  function handleClick(e) {
+    if (e.target.classList && e.target.classList.contains('modal-backdrop')) { closeModal(); return; }
+    const b = e.target.closest('[data-action]');
+    if (!b) return;
+    const fn = actions[b.dataset.action];
+    if (fn) {
+      if (b.closest('#modal-root') && !['confirm-ok', 'close-modal'].includes(b.dataset.action)) closeModal();
+      fn(b);
+    }
+  }
+  app.addEventListener('click', handleClick);
+  modalRoot.addEventListener('click', handleClick);
+
+  app.addEventListener('submit', e => {
+    if (e.target.id !== 'setup-form') return;
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const p1 = (f.get('p1') || '').trim() || 'Player 1';
+    const p2 = (f.get('p2') || '').trim() || 'Player 2';
+    newGame({
+      p1, p2,
+      safeword: (f.get('safeword') || '').trim(),
+      cap: Number(f.get('cap') || 0),
+      first: f.get('first') || 'coin'
+    });
+  });
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  /* ---------- boot ---------- */
+  loadSaved();
+  if (S) renderSetup.forced = true; // show resume prompt first
+  render();
+  // starting a new game from setup clears the resume prompt
+  app.addEventListener('submit', () => { renderSetup.forced = false; }, true);
+})();
