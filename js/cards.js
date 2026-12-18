@@ -155,7 +155,7 @@ window.CARDS = [
     setup: '{sub} is blindfolded and silently counts every kiss {dom} gives them. {dom} keeps count too. At the buzzer, {sub} says the number.',
     lose: [{ who: 'sub', text: 'Off by more than 2' }, { who: 'dom', text: '{sub} is within 2' }] },
 
-  { id: 'roulette', title: 'Body Roulette', type: 'rule', time: 90, art: 'roulette', special: 'roulette',
+  { id: 'roulette', title: 'Body Roulette', type: 'rule', time: 90, art: 'roulette', caller: { type: 'roulette', step: 15, idle: '🎰 Tap <b>Start</b> to spin' },
     setup: 'Start the timer and the app calls out a spot and a move every 15 seconds. {dom} switches right away.',
     lose: [{ who: 'dom', text: 'Lags or skips a call' }, { who: 'sub', text: 'Guides {dom} anywhere else' }] },
 
@@ -166,6 +166,46 @@ window.CARDS = [
   { id: 'simon', title: 'Simon Says', type: 'contest', time: null, timeLabel: '8 commands', art: 'crown',
     setup: '{dom} gives {sub} commands. {sub} only obeys the ones that start with “Simon says.”',
     lose: [{ who: 'sub', text: 'Obeys one without “Simon says,” or ignores one with it' }, { who: 'dom', text: '{sub} gets through 8 commands clean' }] },
+
+  { id: 'slowburn', title: 'Slow Burn', type: 'rule', boss: true, time: 300, art: 'flame',
+    caller: { type: 'ladder', step: 60, idle: '🔥 Tap <b>Start</b> to light it' },
+    setup: 'Start the timer. Every minute the app turns up the heat and tells {dom} what’s allowed now.',
+    lose: [{ who: 'dom', text: 'Jumps ahead of the current level' }, { who: 'sub', text: 'Moves toward more' }] },
+
+  { id: 'holdout', title: 'Hold Out', type: 'rule', time: null, timeLabel: 'Secret', hidden: { min: 60, max: 150 }, art: 'hourglass',
+    setup: 'The app picks a secret length between 1 and 2½ minutes. {sub} stays still while {dom} teases until it buzzes.',
+    lose: [{ who: 'sub', text: 'Moves' }, { who: 'dom', text: 'Stops touching {sub}' }] },
+
+  { id: 'obey', title: 'Obey', type: 'rule', time: 120, art: 'megaphone',
+    caller: { type: 'obey', step: 20, idle: '📣 Tap <b>Start</b> for the first command' },
+    setup: 'Start the timer. Every 20 seconds the app deals a new command. {dom} gives it, and {sub} obeys until the next one.',
+    lose: [{ who: 'sub', text: 'Disobeys a command' }, { who: 'dom', text: 'Doesn’t give the command' }] },
+
+  { id: 'shift', title: 'Power Shift', type: 'contest', time: 180, art: 'swap',
+    caller: { type: 'shift', step: 30, idle: '⚡ Tap <b>Start</b>. Roles flip every 30 seconds' },
+    setup: 'Start the timer. Every 30 seconds the app buzzes and you swap: whoever was Sub takes over as Dom without pausing.',
+    lose: [{ who: 'both', text: 'Doesn’t take over (or stops) when it’s their turn' }] },
+
+  { id: 'crown', title: 'Earn the Crown', type: 'rule', time: 120, art: 'trophy',
+    setup: 'For the first minute, {sub} stays perfectly still while {dom} teases. Make it, and you swap: {sub} is Dom for the second minute.',
+    lose: [{ who: 'sub', text: 'Moves in the first minute ({dom} keeps control)' }, { who: 'dom', text: 'Stops teasing in the first minute' }] },
+
+  { id: 'countthem', title: 'Count Them', type: 'rule', time: null, timeLabel: '5 spanks', art: 'paddle',
+    setup: '{dom} gives {sub} 5 light spanks. {sub} counts each one out loud and says “thank you.” {sub} can say “softer” any time.',
+    lose: [{ who: 'sub', text: 'Miscounts or forgets “thank you”' }, { who: 'dom', text: 'Ignores “softer”' }] },
+
+  { id: 'featheronly', title: 'Feather Only', type: 'rule', time: 90, art: 'plume',
+    setup: '{sub} is blindfolded. {dom} can only use the feather.',
+    lose: [{ who: 'dom', text: 'Touches with anything else' }, { who: 'sub', text: 'Pulls away' }] },
+
+  { id: 'puppet', title: 'Puppet', type: 'rule', time: 120, art: 'puppet',
+    setup: '{sub} uses the toy on themselves, but only exactly how {dom} says: where, how, and how fast.',
+    lose: [{ who: 'sub', text: 'Goes off-script' }, { who: 'dom', text: 'Stops giving directions' }] },
+
+  { id: 'vibe', title: 'Vibe Check', type: 'rule', time: 120, art: 'vibe',
+    caller: { type: 'vibe', step: 20, idle: '📳 Tap <b>Start</b> for the first setting' },
+    setup: 'Start the timer. Every 20 seconds the app calls a toy setting and a spot. {dom} switches right away.',
+    lose: [{ who: 'dom', text: 'Lags or skips a call' }, { who: 'sub', text: 'Moves away' }] },
 
   { id: 'confession', title: 'Confession', type: 'special', special: 'confession', time: null, timeLabel: 'No lives', art: 'candle',
     setup: '{drawer} asks one question about a fantasy or desire. {partner} answers, then {drawer} answers the same question. Either of you can skip, no penalty.',
@@ -188,6 +228,27 @@ window.CARDS = [
     lose: [] }
 ];
 window.CARDS.forEach((c, i) => { c.n = i + 1; });
+
+/* Live callers */
+window.CALLERS = {
+  ladder: [
+    ['🌬️', 'Breath & fingertips'],
+    ['💋', 'Lips only'],
+    ['👅', 'Mouth & light bites'],
+    ['✋', 'Hands anywhere'],
+    ['🔥', 'Anything goes']
+  ],
+  obey: [
+    ['👀', 'Look at me'], ['🙏', 'Say “please”'], ['🙌', 'Hands above your head'], ['🤫', 'Not a sound'],
+    ['🗣️', 'Tell me what you want'], ['🧊', 'Don’t move'], ['💋', 'Kiss me'], ['😮‍💨', 'Breathe slowly'],
+    ['😳', 'Bite your lip'], ['🫵', 'Say my name'], ['🖐️', 'Hands flat on the bed'], ['😌', 'Close your eyes'],
+    ['💬', 'Beg for more'], ['🔁', 'Thank me'], ['👂', 'Whisper what you want next'], ['🙇', 'Ask permission to move']
+  ],
+  vibe: {
+    settings: [['🟢', 'Low'], ['🟡', 'Medium'], ['🔴', 'High']],
+    spots: ['Inner thighs', 'Hips', 'Stomach', 'Chest', 'Neck', 'Lower back', 'Wrists', 'Your choice']
+  }
+};
 
 /* Body Roulette calls */
 window.ROULETTE = {

@@ -373,8 +373,8 @@ b.n.sub { color: var(--blush); }
   background: radial-gradient(circle at 35% 30%, #fff1f3, #ffc2cb 60%, #ff8ea0);
   border: 3px solid var(--red); box-shadow: 0 0 16px rgba(229, 22, 43, .5);
 }
-.r-text { display: grid; text-align: left; line-height: 1.1; }
-.r-move { font-family: var(--serif); font-style: italic; font-weight: 800; font-size: 1.7rem; color: #fff; }
+.r-text { display: grid; gap: 2px; text-align: left; line-height: 1.1; min-width: 0; max-width: 240px; }
+.r-move { font-family: var(--serif); font-style: italic; font-weight: 800; font-size: clamp(1.25rem, 6vw, 1.7rem); line-height: 1.1; color: #fff; text-wrap: balance; }
 .r-spot { font-size: 1.15rem; font-weight: 700; color: var(--red-soft); text-transform: uppercase; letter-spacing: .06em; }
 .r-meta { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 @keyframes spinIn { from { opacity: 0; transform: rotateX(90deg) scale(.8); } to { opacity: 1; transform: none; } }
@@ -483,3 +483,12 @@ b.n.sub { color: var(--blush); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* boss rounds */
+.badge.boss {
+  background: linear-gradient(180deg, #ffd96b, #f0a92e); border: 1px solid #ffe7a3; color: #3a1a00;
+  box-shadow: 0 0 14px rgba(255, 201, 77, .45);
+}
+.card:has(.badge.boss) { border-color: var(--gold); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px rgba(255, 201, 77, .55), 0 18px 40px rgba(0, 0, 0, .6), 0 0 50px rgba(255, 201, 77, .25); }
+.card:has(.badge.boss)::before { border-color: rgba(255, 201, 77, .4); }
+.card:has(.badge.boss) .medal { border-color: var(--gold); box-shadow: 0 0 0 5px #1d0f12, 0 0 0 7px rgba(255, 201, 77, .6), 0 0 34px rgba(255, 201, 77, .45); }

@@ -387,6 +387,85 @@
         <path d="M48 52 V62" stroke="#fff" stroke-width="3" opacity=".7"/>
       </g>`),
 
+    flame: svg(`
+      <path d="M60 112 C 26 108, 18 78, 32 58 C 36 70, 44 72, 44 64 C 42 46, 52 28, 66 14 C 64 36, 84 44, 84 70 C 90 64, 90 56, 88 50 C 102 66, 98 108, 60 112 Z" fill="${R}"/>
+      <path d="M60 104 C 42 102, 38 86, 46 74 C 50 82, 56 82, 56 76 C 56 64, 62 56, 70 50 C 70 64, 80 70, 78 84 C 78 96, 70 104, 60 104 Z" fill="${ORANGE}" stroke-width="2.5"/>
+      <path d="M60 98 C 52 97, 50 89, 54 83 C 58 87, 62 84, 62 79 C 68 84, 68 97, 60 98 Z" fill="${GOLD}" stroke="none"/>
+      ${heart(60, 90, 0.1, R, 'stroke="none"')}
+      ${sparkle(22, 30, 0.8, GOLD)}${sparkle(100, 26, 0.6, GOLD)}`),
+
+    hourglass: svg(`
+      <rect x="26" y="10" width="68" height="12" rx="4" fill="${R}"/>
+      <rect x="26" y="98" width="68" height="12" rx="4" fill="${R}"/>
+      <path d="M34 22 H86 C 86 44, 66 52, 66 60 C 66 68, 86 76, 86 98 H34 C 34 76, 54 68, 54 60 C 54 52, 34 44, 34 22 Z" fill="${W}" fill-opacity=".9"/>
+      <path d="M42 34 H78 C 74 44, 64 50, 60 56 C 56 50, 46 44, 42 34 Z" fill="${PINK}" stroke="none"/>
+      <path d="M60 58 V84" stroke="${PINK}" stroke-width="2"/>
+      <path d="M38 96 C 44 84, 54 82, 60 82 C 66 82, 76 84, 82 96 Z" fill="${PINK}" stroke="none"/>
+      ${heart(60, 90, 0.12, R, 'stroke="none"')}
+      <path d="M40 28 C 42 38, 46 44, 50 48" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <text x="100" y="54" font-family="Georgia, serif" font-size="22" font-weight="700" fill="${R}" stroke="none">?</text>`),
+
+    megaphone: svg(`
+      <path d="M22 50 L70 26 V94 L22 70 Z" fill="${R}"/>
+      <rect x="12" y="48" width="14" height="24" rx="4" fill="${R2}"/>
+      <path d="M34 74 L40 100 H52 L46 78" fill="${D}"/>
+      <ellipse cx="70" cy="60" rx="8" ry="34" fill="${W}"/>
+      <path d="M86 44 Q94 60 86 76 M96 36 Q108 60 96 84" fill="none" stroke="${GOLD}" stroke-width="4"/>
+      ${heart(48, 58, 0.14, W, 'stroke="none"')}
+      <path d="M30 54 L60 38" stroke="#fff" stroke-width="3" opacity=".6"/>`),
+
+    swap: svg(`
+      <path d="M26 54 A36 36 0 0 1 88 34" fill="none" stroke="${D}" stroke-width="13"/>
+      <path d="M26 54 A36 36 0 0 1 88 34" fill="none" stroke="${R}" stroke-width="7"/>
+      <path d="M78 22 L98 32 L84 48 Z" fill="${R}"/>
+      <path d="M94 66 A36 36 0 0 1 32 86" fill="none" stroke="${D}" stroke-width="13"/>
+      <path d="M94 66 A36 36 0 0 1 32 86" fill="none" stroke="${PINK}" stroke-width="7"/>
+      <path d="M42 98 L22 88 L36 72 Z" fill="${PINK}"/>
+      <path d="M64 40 L48 64 H60 L54 82 L74 56 H62 Z" fill="${GOLD}"/>`),
+
+    trophy: svg(`
+      <path d="M36 20 H84 V48 C 84 64, 74 74, 60 74 C 46 74, 36 64, 36 48 Z" fill="${GOLD}"/>
+      <path d="M36 28 H22 C 20 46, 28 56, 40 58" fill="none" stroke-width="6" stroke="${D}"/>
+      <path d="M36 28 H22 C 20 46, 28 56, 40 58" fill="none" stroke-width="2.5" stroke="${GOLD}"/>
+      <path d="M84 28 H98 C 100 46, 92 56, 80 58" fill="none" stroke-width="6" stroke="${D}"/>
+      <path d="M84 28 H98 C 100 46, 92 56, 80 58" fill="none" stroke-width="2.5" stroke="${GOLD}"/>
+      <rect x="54" y="74" width="12" height="14" fill="#f2a93b"/>
+      <rect x="38" y="88" width="44" height="18" rx="4" fill="${R}"/>
+      ${heart(60, 44, 0.2, R)}
+      <path d="M44 26 V46" stroke="#fff" stroke-width="3" opacity=".7"/>
+      ${sparkle(102, 92, 0.8)}`),
+
+    paddle: svg(`
+      <g transform="rotate(-30 60 60)">
+        <rect x="53" y="70" width="14" height="42" rx="6" fill="#3a1a20"/>
+        <rect x="40" y="10" width="40" height="66" rx="18" fill="${R}"/>
+        ${heart(60, 40, 0.2, D, 'stroke="none"')}
+        <path d="M48 22 V50" stroke="#fff" stroke-width="3" opacity=".6"/>
+      </g>
+      <path d="M92 70 L102 64 M94 82 L106 82 M90 94 L100 102" fill="none" stroke="${GOLD}" stroke-width="3.5"/>`),
+
+    plume: svg(`
+      <path d="M30 104 C 40 70, 62 36, 100 14 C 100 50, 76 84, 30 104 Z" fill="${PINK}"/>
+      <path d="M30 104 C 50 80, 70 52, 96 20" fill="none" stroke="${W}" stroke-width="3"/>
+      <path d="M50 76 L44 66 M60 64 L56 52 M72 50 L70 38 M58 82 L68 82 M70 70 L80 68 M82 54 L90 50" fill="none" stroke="${R}" stroke-width="2"/>
+      <path d="M30 104 L22 112" stroke-width="4"/>
+      ${sparkle(26, 32, 0.9)}${heart(96, 92, 0.15, R)}`),
+
+    puppet: svg(`
+      <rect x="22" y="14" width="76" height="12" rx="5" fill="${R}"/>
+      <rect x="54" y="6" width="12" height="32" rx="5" fill="${R}"/>
+      <path d="M30 26 L42 74 M90 26 L78 74 M60 38 L60 56" fill="none" stroke="${D}" stroke-width="2" stroke-dasharray="3 3"/>
+      ${heart(60, 80, 0.42, R2)}
+      <circle cx="42" cy="76" r="4" fill="${W}"/><circle cx="78" cy="76" r="4" fill="${W}"/>
+      ${shine(50, 72, 4, 2, -40)}`),
+
+    vibe: svg(`
+      <path d="M24 44 Q16 60 24 76 M14 36 Q2 60 14 84" fill="none" stroke="${GOLD}" stroke-width="4"/>
+      <path d="M96 44 Q104 60 96 76 M106 36 Q118 60 106 84" fill="none" stroke="${GOLD}" stroke-width="4"/>
+      ${heart(60, 62, 0.58, R)}
+      <path d="M38 62 L46 54 L54 70 L62 50 L70 70 L78 58 L84 62" fill="none" stroke="${W}" stroke-width="4"/>
+      ${shine(42, 46, 5, 2.5, -35)}`),
+
     broken: svg(`
       <path d="M60 96 C 20 70, 12 46, 28 32 C 40 22, 55 27, 60 40 L 53 52 L 64 62 L 55 74 L 62 84 Z" fill="${R}"/>
       <g transform="translate(7 3) rotate(9 60 60)">

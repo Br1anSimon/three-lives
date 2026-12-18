@@ -147,69 +147,100 @@
   function setupTimer(card) {
     stopTick();
     timer = blankTimer();
-    lastRouletteIdx = null;
+    lastCallIdx = null;
     tdCurrent = null;
     if (card && card.time) { timer.duration = card.time; timer.remaining = card.time * 1000; }
-    if (card && card.special === 'roulette' && S && S.current) S.current.calls = makeRouletteCalls(card.time);
+    if (card && card.hidden) {
+      const { min, max } = card.hidden;
+      timer.duration = min + Math.floor(Math.random() * (max - min + 1));
+      timer.remaining = timer.duration * 1000;
+      timer.hidden = true;
+    }
+    if (card && card.caller && S && S.current) S.current.calls = makeCalls(card);
   }
 
-  /* ---------- Body Roulette ---------- */
-  let lastRouletteIdx = null;
-  const ROULETTE_STEP = 15000;
+  /* ---------- live callers (Body Roulette, Obey, Vibe Check, Slow Burn, Power Shift) ---------- */
+  let lastCallIdx = null;
+  const rand = n => Math.floor(Math.random() * n);
 
-  function makeRouletteCalls(seconds) {
-    const n = Math.ceil(seconds * 1000 / ROULETTE_STEP);
+  function makeCalls(card) {
+    const { type, step } = card.caller;
+    const n = Math.ceil(card.time / step);
     const calls = [];
     let prev = null;
     for (let i = 0; i < n; i++) {
       let c;
-      do {
-        c = [Math.floor(Math.random() * ROULETTE.spots.length), Math.floor(Math.random() * ROULETTE.moves.length)];
-      } while (prev && (c[0] === prev[0] || c[1] === prev[1]));
+      if (type === 'ladder') c = Math.min(i, CALLERS.ladder.length - 1);
+      else if (type === 'shift') c = i % 2 === 0 ? S.current.dom : 1 - S.current.dom;
+      else if (type === 'obey') { do { c = rand(CALLERS.obey.length); } while (c === prev); }
+      else if (type === 'vibe') {
+        do { c = [rand(CALLERS.vibe.settings.length), rand(CALLERS.vibe.spots.length)]; }
+        while (prev && (c[0] === prev[0] || c[1] === prev[1]));
+      } else { // roulette
+        do { c = [rand(ROULETTE.spots.length), rand(ROULETTE.moves.length)]; }
+        while (prev && (c[0] === prev[0] || c[1] === prev[1]));
+      }
       calls.push(c);
       prev = c;
     }
     return calls;
   }
 
-  function updateRoulette() {
-    const box = document.getElementById('roulette');
+  function describeCall(type, c) {
+    if (type === 'ladder') {
+      const [icon, text] = CALLERS.ladder[c];
+      return { icon, big: text, small: `Heat level ${c + 1} of ${CALLERS.ladder.length}` };
+    }
+    if (type === 'shift') return { icon: '⚡', big: `${name(c)} is Dom`, small: `${name(1 - c)} is Sub` };
+    if (type === 'obey') { const [icon, text] = CALLERS.obey[c]; return { icon, big: text, small: 'Command' }; }
+    if (type === 'vibe') {
+      const [icon, setting] = CALLERS.vibe.settings[c[0]];
+      return { icon, big: setting, small: CALLERS.vibe.spots[c[1]] };
+    }
+    const [icon, move] = ROULETTE.moves[c[1]];
+    return { icon, big: move, small: ROULETTE.spots[c[0]] };
+  }
+
+  function updateCaller() {
+    const box = document.getElementById('caller');
     if (!box || !S.current || !S.current.calls) return;
+    const card = byId[S.current.id];
+    const { type, step, idle } = card.caller;
+    const stepMs = step * 1000;
     const calls = S.current.calls;
     const total = timer.duration * 1000;
     const started = timer.running || timer.done || timer.remaining < total;
     if (!started) {
       if (box.dataset.idx !== 'idle') {
-        box.innerHTML = `<div class="r-idle">🎰 Tap <b>Start</b> to spin</div>`;
+        box.innerHTML = `<div class="r-idle">${idle || '🎰 Tap <b>Start</b> to begin'}</div>`;
         box.dataset.idx = 'idle';
       }
-      lastRouletteIdx = null;
+      lastCallIdx = null;
       return;
     }
     const elapsedMs = total - timer.remaining;
-    const idx = Math.min(calls.length - 1, Math.floor(elapsedMs / ROULETTE_STEP));
-    const changed = idx !== lastRouletteIdx;
+    const idx = Math.min(calls.length - 1, Math.floor(elapsedMs / stepMs));
+    const changed = idx !== lastCallIdx;
 
     if (box.dataset.idx !== String(idx)) {
-      const [si, mi] = calls[idx];
-      const [icon, move] = ROULETTE.moves[mi];
+      const d = describeCall(type, calls[idx]);
       box.innerHTML = `
         <div class="r-call ${changed && timer.running ? 'spin' : ''}">
-          <span class="r-icon">${icon}</span>
-          <span class="r-text"><span class="r-move">${move}</span><span class="r-spot">${ROULETTE.spots[si]}</span></span>
+          <span class="r-icon">${d.icon}</span>
+          <span class="r-text"><span class="r-move">${d.big}</span><span class="r-spot">${d.small}</span></span>
         </div>
         <div class="r-meta"></div>`;
       box.dataset.idx = String(idx);
     }
-    const nextIn = timer.done || idx === calls.length - 1 ? null : Math.ceil((ROULETTE_STEP - (elapsedMs % ROULETTE_STEP)) / 1000);
+    const nextIn = timer.done || idx === calls.length - 1 ? null : Math.ceil((stepMs - (elapsedMs % stepMs)) / 1000);
     box.querySelector('.r-meta').textContent =
       `${timer.done ? 'Time’s up' : nextIn ? `Next call in ${nextIn}s` : 'Last call'} · ${idx + 1}/${calls.length}`;
 
-    if (changed && timer.running && lastRouletteIdx !== null) {
+    if (changed && timer.running && lastCallIdx !== null) {
       beep(1046, 0.12, 0, 0.16); beep(1318, 0.16, 0.12, 0.16);
-      try { navigator.vibrate && navigator.vibrate(60); } catch (e) { /* ignore */ }
+      try { navigator.vibrate && navigator.vibrate(type === 'shift' ? [80, 60, 80] : 60); } catch (e) { /* ignore */ }
     }
-    lastRouletteIdx = idx;
+    lastCallIdx = idx;
   }
 
   /* ---------- Truth or Dare ---------- */
@@ -272,7 +303,7 @@
     } else {
       timer.remaining = rem;
       const sec = Math.ceil(rem / 1000);
-      if (sec <= 5 && sec !== lastBeepSec) { lastBeepSec = sec; beep(660, 0.07, 0, 0.1); }
+      if (!timer.hidden && sec <= 5 && sec !== lastBeepSec) { lastBeepSec = sec; beep(660, 0.07, 0, 0.1); }
     }
     updateTimerUI();
   }
@@ -282,12 +313,12 @@
     if (!box) return;
     const t = box.querySelector('.time');
     const btn = box.querySelector('[data-action="timer-toggle"]');
-    t.textContent = fmt(timer.remaining);
+    t.textContent = timer.hidden && !timer.done ? '?:??' : fmt(timer.remaining);
     box.classList.toggle('running', timer.running);
     box.classList.toggle('done', timer.done);
-    box.classList.toggle('low', timer.running && timer.remaining <= 10000);
+    box.classList.toggle('low', !timer.hidden && timer.running && timer.remaining <= 10000);
     btn.textContent = timer.running ? 'Pause' : timer.done ? 'Restart' : (timer.remaining < timer.duration * 1000 ? 'Resume' : 'Start');
-    updateRoulette();
+    updateCaller();
   }
 
   /* ---------- game clock ---------- */
@@ -390,13 +421,17 @@
     const c = S.current;
     if (!c) return;
     const pl = S.players[p];
+    if (!c.amt) c.amt = [0, 0];
     if (c.lost[p]) {
       c.lost[p] = false;
-      pl.lives = Math.min(3, pl.lives + 1);
+      pl.lives = Math.min(3, pl.lives + (c.amt[p] || 1));
+      c.amt[p] = 0;
       lastLost = null;
     } else {
+      const stake = byId[c.id].boss ? 2 : 1;
       c.lost[p] = true;
-      pl.lives = Math.max(0, pl.lives - 1);
+      c.amt[p] = Math.min(stake, pl.lives);
+      pl.lives = Math.max(0, pl.lives - stake);
       lastLost = { p, idx: pl.lives };
       try { navigator.vibrate && navigator.vibrate(80); } catch (e) { /* ignore */ }
       beep(220, 0.25, 0, 0.15);
@@ -419,13 +454,13 @@
   }
 
   function cardFront(card, ctx, opts = {}) {
-    const typeLabel = card.type === 'rule' ? '🔒 Rule' : card.type === 'contest' ? '⚔️ Contest' : '✨ Bonus';
+    const typeLabel = card.boss ? '👑 Boss · 2 lives' : card.type === 'rule' ? '🔒 Rule' : card.type === 'contest' ? '⚔️ Contest' : '✨ Bonus';
     const timeLabel = card.time ? `${fmt(card.time * 1000)}` : (card.timeLabel || '');
     const showRoles = ctx && card.type !== 'special' && card.id !== 'sudden';
     const whoLabel = w => w === 'both' ? 'Either' : name(ctx[w]);
     const loseList = card.lose.length ? `
       <div class="lose">
-        <div class="lose-head"><span>Lose a life if</span></div>
+        <div class="lose-head"><span>${card.boss ? 'Lose 2 lives if' : 'Lose a life if'}</span></div>
         <ul>${card.lose.map(l => `<li><span class="who ${l.who}">${whoLabel(l.who)}</span><span>${fill(l.text, ctx)}</span></li>`).join('')}</ul>
       </div>` : '';
     return `
@@ -433,7 +468,7 @@
         <span class="corner tl">${HEART_ICON}</span><span class="corner tr">${HEART_ICON}</span>
         <span class="corner bl">${HEART_ICON}</span><span class="corner br">${HEART_ICON}</span>
         <div class="card-top">
-          <span class="badge ${card.type}">${typeLabel}</span>
+          <span class="badge ${card.boss ? 'boss' : card.type}">${typeLabel}</span>
           ${timeLabel ? `<span class="pill-time">${card.time ? '⏱ ' : ''}${timeLabel}</span>` : ''}
         </div>
         <div class="medal">${ART[card.art]}</div>
@@ -559,7 +594,7 @@
         </div>`;
     }
 
-    const timerBlock = card.time ? `
+    const timerBlock = card.time || card.hidden ? `
       <div class="timer panel">
         <div class="time">${fmt(timer.remaining)}</div>
         <div class="timer-btns">
@@ -570,16 +605,16 @@
 
     const lifeBtn = p => c.lost[p]
       ? `<button class="btn life undo" data-action="life" data-p="${p}">↺ Undo ${name(p)}</button>`
-      : `<button class="btn life" data-action="life" data-p="${p}"><span class="lb-icon">${HEART_ICON}</span>${name(p)} lost a life</button>`;
+      : `<button class="btn life" data-action="life" data-p="${p}"><span class="lb-icon">${HEART_ICON}</span>${name(p)} lost ${card.boss ? '2 lives' : 'a life'}</button>`;
 
     const ideasBtn = card.ideas
       ? `<button class="btn ideas-btn" data-action="ideas" data-id="${card.id}">💡 ${card.ideas.button}</button>` : '';
 
-    const rouletteBox = card.special === 'roulette' ? `<div class="roulette panel" id="roulette"></div>` : '';
+    const callerBox = card.caller ? `<div class="roulette panel" id="caller"></div>` : '';
 
     return `
       ${ideasBtn}
-      ${rouletteBox}
+      ${callerBox}
       ${timerBlock}
       <div class="life-btns">${lifeBtn(c.dom)}${lifeBtn(1 - c.dom)}</div>
       <div class="row">
@@ -782,7 +817,7 @@
         ok: 'End the round', cancel: 'Back', danger: true,
         onOk() {
           const c = S.current;
-          if (c) c.lost.forEach((l, p) => { if (l) S.players[p].lives = Math.min(3, S.players[p].lives + 1); });
+          if (c) c.lost.forEach((l, p) => { if (l) S.players[p].lives = Math.min(3, S.players[p].lives + ((c.amt && c.amt[p]) || 1)); });
           finishRound();
           toast('Round ended. No lives lost.');
         }
