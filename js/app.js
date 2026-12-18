@@ -81,7 +81,8 @@
     if (mode === 'off') return;
     const ctx = roleCtx();
     let t = `${isReplay ? 'Replay. ' : ''}${card.title}.`;
-    if (card.type !== 'special') t += ` ${raw(ctx.dom)} is Dom.`;
+    // "X, your draw" already says who's up; only name the Dom when it isn't the drawer (Mercy/Wildcard picks)
+    if (card.type !== 'special' && ctx.dom !== S.drawer) t += ` ${raw(ctx.dom)} is Dom.`;
     if (card.boss) t = `Boss round! ${t} Two lives on the line.`;
     if (mode === 'full') {
       t += ' ' + fillPlain(card.setup, ctx);
@@ -454,6 +455,7 @@
     requestWake();
     render();
     if (opts.first === 'coin') toast(`🪙 Coin flip: <b>${name(first)}</b> draws first`);
+    speak(`${raw(first)}, your draw.`);
   }
 
   function draw() {
