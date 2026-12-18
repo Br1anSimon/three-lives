@@ -97,6 +97,22 @@ window.CARDS = [
     setup: 'You both kiss without using your hands at all.',
     lose: [{ who: 'both', text: 'First to use their hands' }] },
 
+  { id: 'hunt', title: 'Treasure Hunt', type: 'contest', time: 90, art: 'thermo',
+    setup: '{dom} secretly types a spot on their own body into their phone. {sub} kisses around to find it while {dom} says “warmer” or “colder.” Show the phone at the end.',
+    lose: [{ who: 'sub', text: 'Doesn’t find it in time' }, { who: 'dom', text: '{sub} finds it' }] },
+
+  { id: 'findice', title: 'Find the Ice', type: 'contest', time: 60, art: 'icefind',
+    setup: '{dom} hides a small ice cube somewhere on their own body. {sub} is blindfolded and searches using only their mouth.',
+    lose: [{ who: 'sub', text: 'Doesn’t find it in time' }, { who: 'dom', text: '{sub} finds it' }] },
+
+  { id: 'freeze', title: 'Freeze', type: 'rule', time: 120, art: 'snowflake',
+    setup: '{dom} can say “freeze” at any time. {sub} holds completely still until {dom} says “go,” while {dom} keeps teasing.',
+    lose: [{ who: 'sub', text: 'Moves while frozen' }, { who: 'dom', text: 'Stops touching during a freeze' }] },
+
+  { id: 'massage', title: 'Massage', type: 'rule', time: 120, art: 'oil',
+    setup: '{dom} massages {sub}’s back, shoulders, and legs only. Lotion or oil makes it better.',
+    lose: [{ who: 'dom', text: 'Touches anywhere else' }, { who: 'sub', text: 'Rolls over or reaches back' }] },
+
   { id: 'confession', title: 'Confession', type: 'special', special: 'confession', time: null, timeLabel: 'No lives', art: 'candle',
     setup: '{drawer} asks one question about a fantasy or desire. {partner} answers, then {drawer} answers the same question. Either of you can skip, no penalty.',
     lose: [], note: 'No lives at stake. Draw again after.' },

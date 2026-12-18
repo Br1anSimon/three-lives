@@ -221,6 +221,52 @@
       </g>
       ${sparkle(104, 92, 0.8, GOLD)}`),
 
+    thermo: svg(`
+      <path d="M78 34 H86 M78 46 H86 M78 58 H86 M78 70 H84" fill="none" stroke-width="3"/>
+      <rect x="49" y="12" width="22" height="80" rx="11" fill="${W}"/>
+      <rect x="55" y="38" width="10" height="56" rx="5" fill="${R}" stroke="none"/>
+      <circle cx="60" cy="94" r="17" fill="${R}"/>
+      <path d="M60 79 V90" stroke="${R}" stroke-width="10"/>
+      ${shine(54, 90, 4, 6, 0)}
+      <path d="M54 20 V36" stroke="#fff" stroke-width="3" opacity=".8"/>
+      ${heart(28, 36, 0.2, R)}
+      ${sparkle(26, 80, 0.9, ICE)}`),
+
+    icefind: svg(`
+      <g transform="rotate(-12 46 52)">
+        <rect x="24" y="30" width="44" height="44" rx="8" fill="${ICE}"/>
+        <rect x="31" y="37" width="30" height="30" rx="5" fill="#ecf9ff" stroke="none"/>
+        <path d="M34 41 L44 41" stroke="#fff" stroke-width="3"/>
+      </g>
+      <path d="M90 90 L108 108" stroke="${D}" stroke-width="14"/>
+      <path d="M90 90 L108 108" stroke="${R}" stroke-width="8"/>
+      <circle cx="76" cy="76" r="22" fill="${W}" fill-opacity=".35" stroke-width="7" stroke="${D}"/>
+      <circle cx="76" cy="76" r="22" fill="none" stroke="${R}" stroke-width="3.5"/>
+      <path d="M64 68 Q68 60 76 59" fill="none" stroke="#fff" stroke-width="3"/>
+      ${sparkle(100, 30, 0.9)}
+      ${heart(22, 96, 0.14, PINK)}`),
+
+    snowflake: svg(`
+      <g fill="none" stroke="${D}" stroke-width="10">
+        ${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 60 60)" d="M60 60 V14 M60 28 L50 20 M60 28 L70 20 M60 42 L51 35 M60 42 L69 35"/>`).join('')}
+      </g>
+      <g fill="none" stroke="${ICE}" stroke-width="5">
+        ${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 60 60)" d="M60 60 V14 M60 28 L50 20 M60 28 L70 20 M60 42 L51 35 M60 42 L69 35"/>`).join('')}
+      </g>
+      <circle cx="60" cy="60" r="15" fill="${W}"/>
+      ${heart(60, 60, 0.17, R)}`),
+
+    oil: svg(`
+      <rect x="49" y="12" width="22" height="16" rx="4" fill="${R}"/>
+      <rect x="52" y="27" width="16" height="16" fill="${W}"/>
+      <path d="M52 42 Q36 48 36 64 V96 Q36 106 46 106 H74 Q84 106 84 96 V64 Q84 48 68 42 Z" fill="${GOLD}"/>
+      <rect x="42" y="62" width="36" height="28" rx="6" fill="${W}"/>
+      ${heart(60, 76, 0.2, R)}
+      <rect x="42" y="50" width="4" height="10" rx="2" fill="#fff" opacity=".7" stroke="none"/>
+      <path d="M98 50 C 106 62, 106 70, 98 74 C 90 70, 90 62, 98 50 Z" fill="${GOLD}"/>
+      ${shine(96, 66, 1.8, 3, 0)}
+      ${sparkle(22, 30, 0.8, PINK)}`),
+
     broken: svg(`
       <path d="M60 96 C 20 70, 12 46, 28 32 C 40 22, 55 27, 60 40 L 53 52 L 64 62 L 55 74 L 62 84 Z" fill="${R}"/>
       <g transform="translate(7 3) rotate(9 60 60)">
