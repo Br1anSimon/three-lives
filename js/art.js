@@ -267,6 +267,49 @@
       ${shine(96, 66, 1.8, 3, 0)}
       ${sparkle(22, 30, 0.8, PINK)}`),
 
+    bow: svg(`
+      <path d="M56 62 C 40 40, 14 36, 12 52 C 10 68, 36 74, 56 64 Z" fill="${R}"/>
+      <path d="M64 62 C 80 40, 106 36, 108 52 C 110 68, 84 74, 64 64 Z" fill="${R}"/>
+      <path d="M54 66 C 46 80, 40 96, 34 108 L 46 104 L 52 112 C 56 96, 60 82, 60 70 Z" fill="${R2}"/>
+      <path d="M66 66 C 74 80, 80 96, 86 108 L 74 104 L 68 112 C 64 96, 60 82, 60 70 Z" fill="${R2}"/>
+      <rect x="50" y="52" width="20" height="20" rx="6" fill="${R2}"/>
+      <path d="M22 50 Q30 44 40 48" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+      <path d="M80 48 Q90 44 98 50" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+      ${sparkle(100, 20, 0.8, GOLD)}`),
+
+    key: svg(`
+      ${heart(36, 46, 0.42, GOLD)}
+      ${heart(36, 46, 0.18, R)}
+      <path d="M52 58 L104 98" stroke="${D}" stroke-width="13"/>
+      <path d="M52 58 L104 98" stroke="${GOLD}" stroke-width="7"/>
+      <path d="M86 84 L80 94 M96 92 L90 102" stroke="${D}" stroke-width="10"/>
+      <path d="M86 84 L80 94 M96 92 L90 102" stroke="${GOLD}" stroke-width="5"/>
+      ${shine(26, 36, 4, 2, -40)}
+      ${sparkle(96, 26, 0.9)}`),
+
+    handsup: svg(`
+      <path d="M14 70 C 10 56, 18 48, 30 50 C 50 44, 70 44, 90 50 C 102 48, 110 56, 106 70 C 110 84, 102 92, 90 90 C 70 96, 50 96, 30 90 C 18 92, 10 84, 14 70 Z" fill="${W}"/>
+      <path d="M30 58 C 50 54, 70 54, 90 58" fill="none" stroke="#f1d6da" stroke-width="3"/>
+      <circle cx="46" cy="40" r="14" fill="none" stroke="${D}" stroke-width="12"/>
+      <circle cx="46" cy="40" r="14" fill="none" stroke="${R2}" stroke-width="7"/>
+      <circle cx="74" cy="40" r="14" fill="none" stroke="${D}" stroke-width="12"/>
+      <circle cx="74" cy="40" r="14" fill="none" stroke="${R2}" stroke-width="7"/>
+      <path d="M58 32 H62" stroke="${D}" stroke-width="6"/>
+      <path d="M58 32 H62" stroke="#d9dde3" stroke-width="2.5"/>
+      ${heart(60, 76, 0.16, R)}
+      ${sparkle(102, 22, 0.8, GOLD)}`),
+
+    linked: svg(`
+      ${heart(34, 62, 0.42, R)}
+      ${heart(86, 62, 0.42, PINK)}
+      <ellipse cx="54" cy="62" rx="7" ry="5" fill="none" stroke="${D}" stroke-width="7"/>
+      <ellipse cx="54" cy="62" rx="7" ry="5" fill="none" stroke="#d9dde3" stroke-width="3"/>
+      <ellipse cx="66" cy="62" rx="7" ry="5" fill="none" stroke="${D}" stroke-width="7"/>
+      <ellipse cx="66" cy="62" rx="7" ry="5" fill="none" stroke="#d9dde3" stroke-width="3"/>
+      ${shine(26, 54, 4, 2, -40)}
+      ${shine(78, 54, 4, 2, -40)}
+      ${sparkle(60, 26, 0.9, GOLD)}`),
+
     broken: svg(`
       <path d="M60 96 C 20 70, 12 46, 28 32 C 40 22, 55 27, 60 40 L 53 52 L 64 62 L 55 74 L 62 84 Z" fill="${R}"/>
       <g transform="translate(7 3) rotate(9 60 60)">

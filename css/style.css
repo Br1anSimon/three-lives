@@ -332,7 +332,7 @@ b.n.sub { color: var(--blush); }
 .who.dom { background: var(--red); color: #fff; }
 .who.sub { background: var(--blush); color: #3a040b; }
 .who.both { background: #2b1418; color: #ffd9de; border: 1px solid #5a2a32; }
-.note { text-align: center; color: var(--muted); font-style: italic; margin: 4px 0 0; }
+.note { text-align: center; color: var(--muted); font-style: italic; font-size: .88rem; line-height: 1.4; margin: 12px 14px 4px; }
 
 /* ---------- controls ---------- */
 .controls { display: grid; gap: 10px; margin-top: 22px; }
