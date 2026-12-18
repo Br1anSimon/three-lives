@@ -1,5 +1,5 @@
 /* Three Lives — offline support. Bump VERSION whenever you change a file. */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = `three-lives-${VERSION}`;
 const CORE = [
   './',
@@ -7,6 +7,7 @@ const CORE = [
   './css/style.css',
   './js/art.js',
   './js/cards.js',
+  './js/voice.js',
   './js/app.js',
   './manifest.webmanifest',
   './assets/favicon.svg',

@@ -62,6 +62,72 @@
   }
 
   const name = i => esc(S.players[i].name);
+  const raw = i => S.players[i].name;
+
+  /* ---------- voice helpers ---------- */
+  const voiceOn = () => !!(window.Voice && Voice.supported && Voice.settings.on);
+  function speak(text, opts) { if (window.Voice) Voice.say(text, opts); }
+  function fillPlain(text, ctx) {
+    ctx = ctx || roleCtx();
+    return text.replace(/\{(dom|sub|drawer|partner)\}/g, (_, k) => raw(ctx[k]));
+  }
+  const livesWord = n => n === 0 ? 'No lives left!' : n === 1 ? 'One life left.' : `${n === 2 ? 'Two' : 'Three'} lives left.`;
+  let spokenMarks = new Set();
+  let cuesFired = new Set();
+
+  function announceCard(card, isReplay) {
+    if (!voiceOn()) return;
+    const mode = Voice.settings.read;
+    if (mode === 'off') return;
+    const ctx = roleCtx();
+    let t = `${isReplay ? 'Replay. ' : ''}${card.title}.`;
+    if (card.type !== 'special') t += ` ${raw(ctx.dom)} is Dom.`;
+    if (card.boss) t = `Boss round! ${t} Two lives on the line.`;
+    if (mode === 'full') {
+      t += ' ' + fillPlain(card.setup, ctx);
+      card.lose.forEach(l => {
+        const who = l.who === 'both' ? 'Either of you' : raw(ctx[l.who]);
+        const txt = fillPlain(l.text, ctx);
+        t += ` ${who} loses ${card.boss ? 'two lives' : 'a life'} if: ${txt.charAt(0).toLowerCase() + txt.slice(1)}.`;
+      });
+    }
+    speak(t, { priority: true });
+  }
+
+  function spokenCall(type, c, first) {
+    if (type === 'ladder') return `Level ${c + 1}. ${CALLERS.ladder[c][1]}.`;
+    if (type === 'shift') return first ? `${raw(c)} starts as Dom.` : `Switch! ${raw(c)} is Dom.`;
+    if (type === 'obey') return `${raw(1 - S.current.dom)}. ${CALLERS.obey[c][1]}.`;
+    if (type === 'vibe') return `${CALLERS.vibe.settings[c[0]][1]}. ${CALLERS.vibe.spots[c[1]]}.`;
+    return `${ROULETTE.moves[c[1]][1]}. ${ROULETTE.spots[c[0]]}.`;
+  }
+
+  function timeWarnings(card, sec) {
+    if (!voiceOn() || card.caller || (card.cues && card.cues.length)) return;
+    const marks = [[60, 'One minute left.'], [30, 'Thirty seconds.']];
+    for (const [m, line] of marks) {
+      if (sec <= m && !spokenMarks.has(m) && timer.duration >= m * 2) {
+        spokenMarks.add(m);
+        if (sec > m - 3) speak(line, { priority: true });
+      }
+    }
+  }
+
+  function runCues(card) {
+    if (!card.cues) return;
+    const el = (timer.duration * 1000 - timer.remaining) / 1000;
+    card.cues.forEach((cue, i) => {
+      if (!cuesFired.has(i) && el >= cue.at) {
+        cuesFired.add(i);
+        if (el - cue.at > 3) return; // passed while paused/reloaded
+        beep(880, 0.12, 0, 0.16); beep(1175, 0.18, 0.13, 0.16);
+        try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { /* ignore */ }
+        const line = fillPlain(cue.say);
+        toast(`🔔 ${esc(line)}`);
+        setTimeout(() => speak(line, { priority: true }), 300);
+      }
+    });
+  }
 
   function roleCtx() {
     const c = S.current;
@@ -109,7 +175,7 @@
   }
 
   function beep(freq = 880, dur = 0.12, delay = 0, vol = 0.18) {
-    if (!audioCtx) return;
+    if (!audioCtx || (window.Voice && !Voice.settings.sfx)) return;
     try {
       const t = audioCtx.currentTime + delay;
       const o = audioCtx.createOscillator();
@@ -149,6 +215,8 @@
     timer = blankTimer();
     lastCallIdx = null;
     tdCurrent = null;
+    spokenMarks = new Set();
+    cuesFired = new Set();
     if (card && card.time) { timer.duration = card.time; timer.remaining = card.time * 1000; }
     if (card && card.hidden) {
       const { min, max } = card.hidden;
@@ -236,9 +304,15 @@
     box.querySelector('.r-meta').textContent =
       `${timer.done ? 'Time’s up' : nextIn ? `Next call in ${nextIn}s` : 'Last call'} · ${idx + 1}/${calls.length}`;
 
-    if (changed && timer.running && lastCallIdx !== null) {
-      beep(1046, 0.12, 0, 0.16); beep(1318, 0.16, 0.12, 0.16);
-      try { navigator.vibrate && navigator.vibrate(type === 'shift' ? [80, 60, 80] : 60); } catch (e) { /* ignore */ }
+    if (changed && timer.running) {
+      const first = lastCallIdx === null;
+      if (!first) {
+        beep(1046, 0.12, 0, 0.16); beep(1318, 0.16, 0.12, 0.16);
+        try { navigator.vibrate && navigator.vibrate(type === 'shift' ? [80, 60, 80] : 60); } catch (e) { /* ignore */ }
+      }
+      const line = spokenCall(type, calls[idx], first);
+      if (first) speak(line, { priority: true });
+      else setTimeout(() => speak(line, { priority: true }), 280);
     }
     lastCallIdx = idx;
   }
@@ -259,7 +333,14 @@
   function startTimer() {
     if (!timer.duration) return;
     ensureAudio();
-    if (timer.done || timer.remaining <= 0) { timer.remaining = timer.duration * 1000; timer.done = false; }
+    if (window.Voice) Voice.unlock();
+    if (timer.done || timer.remaining <= 0) {
+      timer.remaining = timer.duration * 1000; timer.done = false;
+      lastCallIdx = null; spokenMarks = new Set(); cuesFired = new Set();
+    }
+    const fresh = timer.remaining >= timer.duration * 1000;
+    const card = S.current && byId[S.current.id];
+    if (fresh && card && !card.caller) speak(timer.hidden ? 'Go. The clock is secret.' : 'Go.', { priority: true });
     timer.running = true;
     timer.endsAt = Date.now() + timer.remaining;
     lastBeepSec = null;
@@ -273,15 +354,18 @@
     timer.remaining = Math.max(0, timer.endsAt - Date.now());
     timer.running = false;
     stopTick();
+    if (window.Voice) Voice.stop();
     updateTimerUI();
     save();
   }
 
   function resetTimer() {
     stopTick();
+    if (window.Voice) Voice.stop();
     timer.running = false;
     timer.done = false;
     timer.remaining = timer.duration * 1000;
+    lastCallIdx = null; spokenMarks = new Set(); cuesFired = new Set();
     updateTimerUI();
     save();
   }
@@ -299,11 +383,20 @@
       const card = document.querySelector('.face.front .card');
       if (card) { card.classList.remove('times-up'); void card.offsetWidth; card.classList.add('times-up'); }
       toast('⏰ Time’s up!');
+      const endCard = S.current && byId[S.current.id];
+      const endLine = endCard && endCard.endSay ? fillPlain(endCard.endSay) : 'Time’s up.';
+      setTimeout(() => speak(endLine, { priority: true }), 1000);
       save();
     } else {
       timer.remaining = rem;
       const sec = Math.ceil(rem / 1000);
-      if (!timer.hidden && sec <= 5 && sec !== lastBeepSec) { lastBeepSec = sec; beep(660, 0.07, 0, 0.1); }
+      const card = S.current && byId[S.current.id];
+      if (!timer.hidden && sec <= 5 && sec !== lastBeepSec) {
+        lastBeepSec = sec;
+        if (voiceOn()) speak(String(sec), { priority: true }); else beep(660, 0.07, 0, 0.1);
+      }
+      if (card && !timer.hidden) timeWarnings(card, sec);
+      if (card) runCues(card);
     }
     updateTimerUI();
   }
@@ -380,6 +473,8 @@
     justDrew = true;
     save();
     render();
+    if (window.Voice) Voice.unlock();
+    announceCard(byId[id]);
   }
 
   function finishRound(sameDrawer = false) {
@@ -390,11 +485,11 @@
     lastLost = null;
 
     const out = S.players.map(p => p.lives <= 0);
-    if (out[0] && out[1]) { S.phase = 'sudden'; }
+    if (out[0] && out[1]) { S.phase = 'sudden'; speak('Tied! Sudden death. Staring contest, no hands. First to look away loses.', { priority: true }); }
     else if (out[0]) { gameOver(1); return; }
     else if (out[1]) { gameOver(0); return; }
     else if (timeUp()) { resolveTime(); return; }
-    else if (!sameDrawer) { S.drawer = 1 - S.drawer; }
+    else if (!sameDrawer) { S.drawer = 1 - S.drawer; speak(`${raw(S.drawer)}, your draw.`); }
 
     save();
     render();
@@ -404,7 +499,7 @@
     const [a, b] = S.players.map(p => p.lives);
     if (a > b) gameOver(0);
     else if (b > a) gameOver(1);
-    else { S.phase = 'sudden'; save(); render(); }
+    else { S.phase = 'sudden'; speak('Time limit! You’re tied. Sudden death. Staring contest, no hands. First to look away loses.', { priority: true }); save(); render(); }
   }
 
   function gameOver(winner) {
@@ -413,6 +508,7 @@
     S.phase = 'over';
     S.winner = winner;
     S.current = null;
+    speak(`${raw(winner)} wins! ${raw(winner)}, Dom or Sub?`, { priority: true });
     save();
     render();
   }
@@ -427,6 +523,7 @@
       pl.lives = Math.min(3, pl.lives + (c.amt[p] || 1));
       c.amt[p] = 0;
       lastLost = null;
+      speak(`Undone. ${raw(p)} has ${pl.lives === 1 ? 'one life' : pl.lives + ' lives'}.`, { priority: true });
     } else {
       const stake = byId[c.id].boss ? 2 : 1;
       c.lost[p] = true;
@@ -435,6 +532,7 @@
       lastLost = { p, idx: pl.lives };
       try { navigator.vibrate && navigator.vibrate(80); } catch (e) { /* ignore */ }
       beep(220, 0.25, 0, 0.15);
+      speak(`${raw(p)} loses ${stake === 2 ? 'two lives' : 'a life'}. ${livesWord(pl.lives)}`, { priority: true });
       if (pl.lives === 0) toast(`💔 <b>${name(p)}</b> is out of lives. Finish the round, then end it.`);
     }
     save();
@@ -666,7 +764,10 @@
         <div class="topbar">
           <button class="icon-btn" data-action="menu" aria-label="Menu">☰</button>
           <div class="clock" id="clock"></div>
-          <button class="icon-btn" data-action="rules" aria-label="How to play">?</button>
+          <div class="top-right">
+            <button class="icon-btn" data-action="voice-toggle" aria-label="Voice callouts">${voiceOn() ? '🔊' : '🔇'}</button>
+            <button class="icon-btn" data-action="rules" aria-label="How to play">?</button>
+          </div>
         </div>
         <section class="players">${playerPanel(0)}${playerPanel(1)}</section>
         <section class="table">${table}</section>
@@ -769,11 +870,64 @@
       <button class="btn primary big" data-action="close-modal">Got it</button>`);
   }
 
+  function voiceModal() {
+    if (!window.Voice || !Voice.supported) {
+      openModal(`<h3>Voice & sound</h3><p>This browser doesn’t support voice callouts. Try Safari on iPhone or Chrome on Android.</p>
+        <button class="btn primary big" data-action="close-modal">OK</button>`);
+      return;
+    }
+    Voice.loadVoices();
+    const st = Voice.settings;
+    const best = Voice.voices[0];
+    const opts = Voice.voices.map(v => {
+      const star = Voice.score(v) >= 40 ? '★ ' : '';
+      return `<option value="${esc(v.voiceURI)}" ${st.voiceURI === v.voiceURI ? 'selected' : ''}>${star}${esc(v.name)} (${esc(v.lang)})</option>`;
+    }).join('');
+    const readOpt = (v, label) => `<label class="pill"><input type="radio" name="v-read" value="${v}" ${st.read === v ? 'checked' : ''}><span>${label}</span></label>`;
+    openModal(`
+      <h3>Voice & sound</h3>
+      <div class="vs">
+        <label class="switch-row"><span><b>Voice callouts</b><br><span class="muted small">Calls, countdowns, cues, and lives out loud</span></span>
+          <input type="checkbox" class="switch" data-setting="on" ${st.on ? 'checked' : ''}></label>
+        <div class="field"><span class="label">Read cards aloud when drawn</span>
+          <div class="pills">${readOpt('off', 'Off')}${readOpt('title', 'Title & Dom')}${readOpt('full', 'Whole card')}</div>
+        </div>
+        <label class="field"><span class="label">Voice</span>
+          <select id="v-voice" class="select">
+            <option value="" ${!st.voiceURI ? 'selected' : ''}>Auto${best ? ` (${esc(best.name)})` : ''}</option>
+            ${opts}
+          </select>
+        </label>
+        <label class="field"><span class="label">Speed · <span id="v-rate-val">${st.rate.toFixed(2)}×</span></span>
+          <input type="range" id="v-rate" min="0.7" max="1.3" step="0.05" value="${st.rate}"></label>
+        <label class="field"><span class="label">Voice volume</span>
+          <input type="range" id="v-vol" min="0.2" max="1" step="0.05" value="${st.volume}"></label>
+        <label class="switch-row"><span><b>Beeps & chimes</b></span>
+          <input type="checkbox" class="switch" data-setting="sfx" ${st.sfx ? 'checked' : ''}></label>
+        <button class="btn big" data-action="voice-test">▶ Test voice</button>
+        <p class="muted small">Better voices are free. On iPhone, go to Settings → Accessibility → Spoken Content → Voices → English and download one marked <b>Enhanced</b> or <b>Premium</b>. If it shows up in the list above, pick it. ★ marks the best voices found. If you hear nothing, check the silent switch and volume.</p>
+      </div>
+      <button class="btn primary big" data-action="close-modal">Done</button>`);
+  }
+
+  function onSettingChange(e) {
+    if (!window.Voice) return;
+    const t = e.target;
+    if (t.dataset && t.dataset.setting) { Voice.set(t.dataset.setting, t.checked); if (t.dataset.setting === 'on') render(); }
+    else if (t.name === 'v-read') Voice.set('read', t.value);
+    else if (t.id === 'v-voice') { Voice.setVoice(t.value); Voice.unlock(); speak('This voice?', { priority: true }); }
+    else if (t.id === 'v-rate') { Voice.set('rate', Number(t.value)); const l = document.getElementById('v-rate-val'); if (l) l.textContent = Number(t.value).toFixed(2) + '×'; }
+    else if (t.id === 'v-vol') Voice.set('volume', Number(t.value));
+  }
+  modalRoot.addEventListener('change', onSettingChange);
+  modalRoot.addEventListener('input', e => { if (e.target.id === 'v-rate' || e.target.id === 'v-vol') onSettingChange(e); });
+
   function menuModal() {
     openModal(`
       <h3>Menu</h3>
       <div class="menu-list">
         <button class="btn big" data-action="rules">How to play</button>
+        <button class="btn big" data-action="voice-settings">🔊 Voice & sound</button>
         <button class="btn big" data-action="restart">Restart with the same players</button>
         <button class="btn big ghost" data-action="quit">Quit to setup</button>
         <button class="btn big ghost" data-action="close-modal">Close</button>
@@ -785,7 +939,25 @@
     'age-yes'() { store.set(AGE, true); render(); },
     resume() { renderSetup.forced = false; render(); requestWake(); },
     rules() { rulesModal(); },
-    td(b) { dealTD(b.dataset.kind); render(); },
+    td(b) {
+      dealTD(b.dataset.kind);
+      render();
+      speak(`${tdCurrent.kind === 'truth' ? 'Truth' : 'Dare'} for ${raw(1 - S.drawer)}. ${fillPlain(tdCurrent.text)}`, { priority: true });
+    },
+    'voice-toggle'() {
+      if (!window.Voice || !Voice.supported) { toast('Voice isn’t supported in this browser'); return; }
+      Voice.unlock();
+      Voice.set('on', !Voice.settings.on);
+      render();
+      toast(Voice.settings.on ? '🔊 Voice on' : '🔇 Voice off');
+      if (Voice.settings.on) speak('Voice on.', { priority: true });
+    },
+    'voice-settings'() { voiceModal(); },
+    'voice-test'() {
+      Voice.unlock();
+      const who = S ? raw(0) : 'there';
+      speak(`Hi ${who}. This is how I’ll sound. Kiss. Neck. Thirty seconds. Three. Two. One.`, { priority: true });
+    },
     ideas(b) {
       const card = byId[b.dataset.id];
       if (!card || !card.ideas) return;
@@ -811,6 +983,7 @@
     end() { finishRound(); },
     safeword() {
       pauseTimer();
+      if (window.Voice) Voice.stop();
       confirmModal({
         title: 'Safeword',
         body: 'The round ends now, and any lives lost this round come back. Take a breath and check in with each other.',
@@ -820,6 +993,7 @@
           if (c) c.lost.forEach((l, p) => { if (l) S.players[p].lives = Math.min(3, S.players[p].lives + ((c.amt && c.amt[p]) || 1)); });
           finishRound();
           toast('Round ended. No lives lost.');
+          speak('Round over. Nobody loses a life. Take a breath and check in with each other.', { priority: true });
         }
       });
     },
@@ -841,12 +1015,16 @@
       const dom = c.dom;
       S.nextDom = dom;
       finishRound(true);
-      if (S.phase === 'play') toast(`Skipped. ${name(S.drawer)}, draw again (${name(dom)} stays Dom)`);
+      if (S.phase === 'play') {
+        toast(`Skipped. ${name(S.drawer)}, draw again (${name(dom)} stays Dom)`);
+        speak(`Skipped. ${raw(S.drawer)}, draw again.`, { priority: true });
+      }
     },
     'mercy-life'() {
       const d = S.drawer;
       S.players[d].lives = Math.min(3, S.players[d].lives + 1);
       toast(`♥ ${name(d)} got a life back`);
+      speak(`${raw(d)} gets a life back.`, { priority: true });
       finishRound(true);
     },
     'mercy-dom'(b) {
@@ -866,9 +1044,13 @@
       setupTimer(byId[id]);
       justDrew = true;
       save(); render();
+      announceCard(byId[id], true);
     },
     sudden(b) { gameOver(1 - Number(b.dataset.p)); },
-    role(b) { S.role = b.dataset.r; save(); render(); },
+    role(b) {
+      S.role = b.dataset.r; save(); render();
+      speak(`${raw(S.winner)} is ${S.role} tonight. Have fun.`, { priority: true });
+    },
     again() {
       const pr = { p1: S.players[0].name, p2: S.players[1].name, safeword: S.safeword, cap: S.cap, first: String(1 - S.winner) };
       newGame(pr);
@@ -894,7 +1076,7 @@
     if (!b) return;
     const fn = actions[b.dataset.action];
     if (fn) {
-      if (b.closest('#modal-root') && !['confirm-ok', 'close-modal'].includes(b.dataset.action)) closeModal();
+      if (b.closest('#modal-root') && !['confirm-ok', 'close-modal', 'voice-test'].includes(b.dataset.action)) closeModal();
       fn(b);
     }
   }
@@ -904,6 +1086,8 @@
   app.addEventListener('submit', e => {
     if (e.target.id !== 'setup-form') return;
     e.preventDefault();
+    if (window.Voice) Voice.unlock();
+    ensureAudio();
     const f = new FormData(e.target);
     const p1 = (f.get('p1') || '').trim() || 'Player 1';
     const p2 = (f.get('p2') || '').trim() || 'Player 2';

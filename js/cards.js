@@ -21,7 +21,7 @@ window.CARDS = [
       tip: 'Make it harder: use two similar ones back to back (fingertip → lips, feather → brush), or put one somewhere unexpected.'
     } },
 
-  { id: 'hands', title: 'Hands Behind Back', type: 'rule', time: 120, art: 'bow',
+  { id: 'hands', endSay: 'Time. {sub}, hands free.', title: 'Hands Behind Back', type: 'rule', time: 120, art: 'bow',
     setup: '{sub} keeps their hands behind their back.',
     lose: [{ who: 'sub', text: 'Hands come forward' }, { who: 'dom', text: 'Stops touching {sub} at any point' }] },
 
@@ -41,7 +41,7 @@ window.CARDS = [
     setup: '{dom} switches between warm (mouth, hands, bites) and cold (ice, breath) with every touch.',
     lose: [{ who: 'dom', text: 'Does two warm or two cold touches in a row' }, { who: 'sub', text: 'Grabs the ice or pushes {dom} away' }] },
 
-  { id: 'stare', title: 'Staring Contest', type: 'contest', time: 90, art: 'eye',
+  { id: 'stare', endSay: 'Time! If nobody looked away, nobody loses one.', title: 'Staring Contest', type: 'contest', time: 90, art: 'eye',
     setup: '{dom} keeps a hand on {sub} the whole time. You both hold eye contact.',
     lose: [{ who: 'both', text: 'First to look away (if nobody does, nobody loses one)' }, { who: 'dom', text: 'Hand stops' }] },
 
@@ -57,15 +57,15 @@ window.CARDS = [
     setup: '{dom} can only use their mouth.',
     lose: [{ who: 'dom', text: 'Touches {sub} with their hands' }, { who: 'sub', text: 'Grabs {dom}’s head or hair' }] },
 
-  { id: 'statue', title: 'Statue', type: 'rule', time: 90, art: 'lock',
+  { id: 'statue', endSay: 'Time. {sub}, you can move.', title: 'Statue', type: 'rule', time: 90, art: 'lock',
     setup: '{sub} plants their hands and feet. Sound is encouraged.',
     lose: [{ who: 'sub', text: 'Lifts a hand or foot' }, { who: 'dom', text: 'Covers {sub}’s mouth or tells them to be quiet' }] },
 
-  { id: 'poker', title: 'Poker Face', type: 'contest', time: 60, art: 'cards',
+  { id: 'poker', endSay: 'Time! Did {sub} keep a straight face?', title: 'Poker Face', type: 'contest', time: 60, art: 'cards',
     setup: '{dom} tries to get any reaction out of {sub}: a smile, gasp, or moan. {sub}’s body can move.',
     lose: [{ who: 'sub', text: 'Reacts' }, { who: 'dom', text: '{sub} stays blank the whole time' }] },
 
-  { id: 'show', title: 'Show Me', type: 'rule', time: 120, art: 'hand',
+  { id: 'show', cues: [{ at: 30, say: 'Thirty seconds. Hands off, {sub}. {dom}, you’re on your own now.' }], title: 'Show Me', type: 'rule', time: 120, art: 'hand',
     setup: 'For the first 30 seconds, {sub} guides {dom}’s hand to show exactly how they like it. After that, {dom} does it on their own.',
     lose: [{ who: 'dom', text: '{sub} says “that’s not it” twice' }, { who: 'sub', text: 'Guides {dom} after the first 30 seconds' }] },
 
@@ -81,7 +81,7 @@ window.CARDS = [
     setup: '{dom} teases all around {sub}’s most sensitive spot without touching it. {sub} can beg.',
     lose: [{ who: 'dom', text: 'Touches the spot' }, { who: 'sub', text: 'Shifts toward it' }] },
 
-  { id: 'undress', title: 'Undress', type: 'contest', time: 90, art: 'heel',
+  { id: 'undress', endSay: 'Time! Is it off?', title: 'Undress', type: 'contest', time: 90, art: 'heel',
     setup: '{dom} takes off one piece of {sub}’s clothing using only their mouth.',
     lose: [{ who: 'dom', text: 'Uses hands or doesn’t finish in time' }, { who: 'sub', text: 'Helps' }] },
 
@@ -93,19 +93,19 @@ window.CARDS = [
     setup: '{dom} brings {sub} close as many times as they can. {sub} says “close,” and {dom} stops until {sub} says “go.”',
     lose: [{ who: 'sub', text: 'Goes over without saying “close”' }, { who: 'dom', text: 'Doesn’t stop when told' }] },
 
-  { id: 'kiss', title: 'No Hands Kiss', type: 'contest', time: 60, art: 'kiss',
+  { id: 'kiss', endSay: 'Time! Hands are free.', title: 'No Hands Kiss', type: 'contest', time: 60, art: 'kiss',
     setup: 'You both kiss without using your hands at all.',
     lose: [{ who: 'both', text: 'First to use their hands' }] },
 
-  { id: 'hunt', title: 'Treasure Hunt', type: 'contest', time: 90, art: 'thermo',
+  { id: 'hunt', endSay: 'Time! {dom}, show the phone.', title: 'Treasure Hunt', type: 'contest', time: 90, art: 'thermo',
     setup: '{dom} secretly types a spot on their own body into their phone. {sub} kisses around to find it while {dom} says “warmer” or “colder.” Show the phone at the end.',
     lose: [{ who: 'sub', text: 'Doesn’t find it in time' }, { who: 'dom', text: '{sub} finds it' }] },
 
-  { id: 'findice', title: 'Find the Ice', type: 'contest', time: 60, art: 'icefind',
+  { id: 'findice', endSay: 'Time! Did {sub} find it?', title: 'Find the Ice', type: 'contest', time: 60, art: 'icefind',
     setup: '{dom} hides a small ice cube somewhere on their own body. {sub} is blindfolded and searches using only their mouth.',
     lose: [{ who: 'sub', text: 'Doesn’t find it in time' }, { who: 'dom', text: '{sub} finds it' }] },
 
-  { id: 'freeze', title: 'Freeze', type: 'rule', time: 120, art: 'snowflake',
+  { id: 'freeze', endSay: 'Time. Everyone can move.', title: 'Freeze', type: 'rule', time: 120, art: 'snowflake',
     setup: '{dom} can say “freeze” at any time. {sub} holds completely still until {dom} says “go,” while {dom} keeps teasing.',
     lose: [{ who: 'sub', text: 'Moves while frozen' }, { who: 'dom', text: 'Stops touching during a freeze' }] },
 
@@ -123,7 +123,7 @@ window.CARDS = [
     lose: [{ who: 'sub', text: 'Doesn’t get the key in time' }, { who: 'dom', text: '{sub} gets the key' }],
     note: 'Double-lock the cuffs and keep a spare key within reach. They come off the moment either of you asks.' },
 
-  { id: 'handsup', title: 'Hands Up', type: 'rule', time: 120, art: 'handsup',
+  { id: 'handsup', endSay: 'Time. {sub}, hands down.', title: 'Hands Up', type: 'rule', time: 120, art: 'handsup',
     setup: '{sub} is cuffed and rests their hands above their head on the pillow. Nothing holds them there. {dom} teases freely.',
     lose: [{ who: 'sub', text: 'Hands come down' }, { who: 'dom', text: 'Stops touching {sub}' }],
     note: 'Double-lock the cuffs and keep the key within reach. They come off the moment either of you asks.' },
@@ -151,7 +151,7 @@ window.CARDS = [
     setup: 'Pass an ice cube back and forth, mouth to mouth, 10 times. No hands.',
     lose: [{ who: 'both', text: 'Whoever drops it' }] },
 
-  { id: 'countkiss', title: 'Count the Kisses', type: 'contest', time: 60, art: 'kisscount',
+  { id: 'countkiss', endSay: 'Time! {sub}, how many kisses?', title: 'Count the Kisses', type: 'contest', time: 60, art: 'kisscount',
     setup: '{sub} is blindfolded and silently counts every kiss {dom} gives them. {dom} keeps count too. At the buzzer, {sub} says the number.',
     lose: [{ who: 'sub', text: 'Off by more than 2' }, { who: 'dom', text: '{sub} is within 2' }] },
 
@@ -167,12 +167,12 @@ window.CARDS = [
     setup: '{dom} gives {sub} commands. {sub} only obeys the ones that start with “Simon says.”',
     lose: [{ who: 'sub', text: 'Obeys one without “Simon says,” or ignores one with it' }, { who: 'dom', text: '{sub} gets through 8 commands clean' }] },
 
-  { id: 'slowburn', title: 'Slow Burn', type: 'rule', boss: true, time: 300, art: 'flame',
+  { id: 'slowburn', endSay: 'Time’s up. Boss round over.', title: 'Slow Burn', type: 'rule', boss: true, time: 300, art: 'flame',
     caller: { type: 'ladder', step: 60, idle: '🔥 Tap <b>Start</b> to light it' },
     setup: 'Start the timer. Every minute the app turns up the heat and tells {dom} what’s allowed now.',
     lose: [{ who: 'dom', text: 'Jumps ahead of the current level' }, { who: 'sub', text: 'Moves toward more' }] },
 
-  { id: 'holdout', title: 'Hold Out', type: 'rule', time: null, timeLabel: 'Secret', hidden: { min: 60, max: 150 }, art: 'hourglass',
+  { id: 'holdout', endSay: 'Time! {sub}, you can move.', title: 'Hold Out', type: 'rule', time: null, timeLabel: 'Secret', hidden: { min: 60, max: 150 }, art: 'hourglass',
     setup: 'The app picks a secret length between 1 and 2½ minutes. {sub} stays still while {dom} teases until it buzzes.',
     lose: [{ who: 'sub', text: 'Moves' }, { who: 'dom', text: 'Stops touching {sub}' }] },
 
@@ -181,12 +181,12 @@ window.CARDS = [
     setup: 'Start the timer. Every 20 seconds the app deals a new command. {dom} gives it, and {sub} obeys until the next one.',
     lose: [{ who: 'sub', text: 'Disobeys a command' }, { who: 'dom', text: 'Doesn’t give the command' }] },
 
-  { id: 'shift', title: 'Power Shift', type: 'contest', time: 180, art: 'swap',
+  { id: 'shift', endSay: 'Time! Power Shift over.', title: 'Power Shift', type: 'contest', time: 180, art: 'swap',
     caller: { type: 'shift', step: 30, idle: '⚡ Tap <b>Start</b>. Roles flip every 30 seconds' },
     setup: 'Start the timer. Every 30 seconds the app buzzes and you swap: whoever was Sub takes over as Dom without pausing.',
     lose: [{ who: 'both', text: 'Doesn’t take over (or stops) when it’s their turn' }] },
 
-  { id: 'crown', title: 'Earn the Crown', type: 'rule', time: 120, art: 'trophy',
+  { id: 'crown', cues: [{ at: 60, say: 'One minute! If {sub} held still, switch. {sub} is Dom now.' }], title: 'Earn the Crown', type: 'rule', time: 120, art: 'trophy',
     setup: 'For the first minute, {sub} stays perfectly still while {dom} teases. Make it, and you swap: {sub} is Dom for the second minute.',
     lose: [{ who: 'sub', text: 'Moves in the first minute ({dom} keeps control)' }, { who: 'dom', text: 'Stops teasing in the first minute' }] },
 
