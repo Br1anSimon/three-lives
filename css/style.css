@@ -492,3 +492,5 @@ b.n.sub { color: var(--blush); }
 .card:has(.badge.boss) { border-color: var(--gold); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px rgba(255, 201, 77, .55), 0 18px 40px rgba(0, 0, 0, .6), 0 0 50px rgba(255, 201, 77, .25); }
 .card:has(.badge.boss)::before { border-color: rgba(255, 201, 77, .4); }
 .card:has(.badge.boss) .medal { border-color: var(--gold); box-shadow: 0 0 0 5px #1d0f12, 0 0 0 7px rgba(255, 201, 77, .6), 0 0 34px rgba(255, 201, 77, .45); }
+
+.skip-btn { justify-self: center; font-size: .9rem; padding: 6px 10px; }

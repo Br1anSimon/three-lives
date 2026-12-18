@@ -621,7 +621,7 @@
         <button class="btn safeword" data-action="safeword">${S.safeword ? `Safeword: “${esc(S.safeword)}”` : 'Safeword'}</button>
         <button class="btn primary" data-action="end">End round →</button>
       </div>
-      ${card.special === 'undress' ? `<button class="btn link" data-action="redraw">Nothing left to take off? Redraw</button>` : ''}`;
+      <button class="btn link skip-btn" data-action="skip">⤼ Skip this card (${name(c.dom)} stays Dom)</button>`;
   }
 
   function renderGame() {
@@ -833,6 +833,16 @@
       toast(`${name(S.drawer)}, draw again`);
     },
     'special-done'() { finishRound(true); },
+    skip() {
+      const c = S.current;
+      if (!c) return;
+      // give back anything lost this round, keep the same Dom for the next card
+      c.lost.forEach((l, p) => { if (l) S.players[p].lives = Math.min(3, S.players[p].lives + ((c.amt && c.amt[p]) || 1)); });
+      const dom = c.dom;
+      S.nextDom = dom;
+      finishRound(true);
+      if (S.phase === 'play') toast(`Skipped. ${name(S.drawer)}, draw again (${name(dom)} stays Dom)`);
+    },
     'mercy-life'() {
       const d = S.drawer;
       S.players[d].lives = Math.min(3, S.players[d].lives + 1);

@@ -81,7 +81,7 @@ window.CARDS = [
     setup: '{dom} teases all around {sub}’s most sensitive spot without touching it. {sub} can beg.',
     lose: [{ who: 'dom', text: 'Touches the spot' }, { who: 'sub', text: 'Shifts toward it' }] },
 
-  { id: 'undress', title: 'Undress', type: 'contest', time: 90, art: 'heel', special: 'undress',
+  { id: 'undress', title: 'Undress', type: 'contest', time: 90, art: 'heel',
     setup: '{dom} takes off one piece of {sub}’s clothing using only their mouth.',
     lose: [{ who: 'dom', text: 'Uses hands or doesn’t finish in time' }, { who: 'sub', text: 'Helps' }] },
 
