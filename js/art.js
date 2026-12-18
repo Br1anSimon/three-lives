@@ -310,6 +310,83 @@
       ${shine(78, 54, 4, 2, -40)}
       ${sparkle(60, 26, 0.9, GOLD)}`),
 
+    strawberry: svg(`
+      <path d="M60 110 C 30 98, 20 68, 28 52 C 36 40, 50 42, 60 46 C 70 42, 84 40, 92 52 C 100 68, 90 98, 60 110 Z" fill="${R}"/>
+      ${[[44, 62], [60, 58], [76, 62], [38, 78], [54, 76], [70, 76], [84, 78], [48, 92], [64, 92], [76, 92], [58, 102]]
+        .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.8" ry="2.8" fill="${GOLD}" stroke="none"/>`).join('')}
+      <path d="M60 48 L40 34 L54 36 L50 22 L60 32 L70 22 L66 36 L80 34 Z" fill="#46c46a"/>
+      <path d="M60 32 Q62 20 70 14" fill="none" stroke-width="4"/>
+      ${shine(40, 66, 4, 8, 20)}
+      ${sparkle(100, 26, 0.8)}`),
+
+    icepass: svg(`
+      <g transform="rotate(10 60 60)">
+        <rect x="40" y="40" width="40" height="40" rx="8" fill="${ICE}"/>
+        <rect x="46" y="46" width="28" height="28" rx="5" fill="#ecf9ff" stroke="none"/>
+        <path d="M49 50 L58 50" stroke="#fff" stroke-width="3"/>
+      </g>
+      <path d="M22 44 Q60 6 98 44" fill="none" stroke="${R}" stroke-width="5"/>
+      <path d="M92 32 L100 46 L86 46 Z" fill="${R}" stroke-width="2.5"/>
+      <path d="M98 78 Q60 116 22 78" fill="none" stroke="${R}" stroke-width="5"/>
+      <path d="M28 90 L20 76 L34 76 Z" fill="${R}" stroke-width="2.5"/>
+      ${heart(18, 22, 0.13, PINK)}${heart(102, 100, 0.13, PINK)}`),
+
+    kisscount: svg(`
+      <g transform="translate(36 40) rotate(-18) scale(.42) translate(-60 -66)">${lips(R2)}</g>
+      <g transform="translate(78 64) rotate(12) scale(.42) translate(-60 -66)">${lips(R)}</g>
+      <g transform="translate(40 90) rotate(-6) scale(.38) translate(-60 -66)">${lips(R2)}</g>
+      <circle cx="92" cy="28" r="17" fill="${W}"/>
+      <text x="92" y="35" text-anchor="middle" font-family="Georgia, serif" font-size="20" font-weight="700" fill="${R}" stroke="none">5</text>
+      ${sparkle(90, 100, 0.8, GOLD)}`),
+
+    roulette: svg(`
+      <circle cx="60" cy="62" r="46" fill="${GOLD}"/>
+      <circle cx="60" cy="62" r="38" fill="${R}"/>
+      ${[0, 2, 4, 6].map(i => {
+        const a1 = (i * 45 - 90) * Math.PI / 180, a2 = ((i + 1) * 45 - 90) * Math.PI / 180;
+        const x1 = (60 + 38 * Math.cos(a1)).toFixed(1), y1 = (62 + 38 * Math.sin(a1)).toFixed(1);
+        const x2 = (60 + 38 * Math.cos(a2)).toFixed(1), y2 = (62 + 38 * Math.sin(a2)).toFixed(1);
+        return `<path d="M60 62 L${x1} ${y1} A38 38 0 0 1 ${x2} ${y2} Z" fill="${W}" stroke-width="2"/>`;
+      }).join('')}
+      <circle cx="60" cy="62" r="11" fill="${GOLD}"/>
+      ${heart(60, 62, 0.1, R)}
+      <path d="M52 8 L68 8 L60 22 Z" fill="${R}"/>`),
+
+    remote: svg(`
+      <rect x="38" y="10" width="44" height="100" rx="16" fill="#3a1a20"/>
+      <circle cx="60" cy="26" r="6" fill="${R}"/>
+      <circle cx="60" cy="54" r="15" fill="${W}"/>
+      <path d="M56 47 L67 54 L56 61 Z" fill="${R}" stroke-width="2"/>
+      <rect x="47" y="78" width="10" height="8" rx="3" fill="${PINK}" stroke-width="2"/>
+      <rect x="63" y="78" width="10" height="8" rx="3" fill="${PINK}" stroke-width="2"/>
+      <rect x="47" y="92" width="10" height="8" rx="3" fill="${PINK}" stroke-width="2"/>
+      <rect x="63" y="92" width="10" height="8" rx="3" fill="${PINK}" stroke-width="2"/>
+      <path d="M44 22 V44" stroke="#fff" stroke-width="2.5" opacity=".4"/>
+      ${heart(98, 30, 0.16, R)}
+      <path d="M92 52 Q100 60 92 68 M98 46 Q110 60 98 74" fill="none" stroke="${GOLD}" stroke-width="3"/>`),
+
+    crown: svg(`
+      <path d="M16 86 L22 36 L44 60 L60 26 L76 60 L98 36 L104 86 Z" fill="${GOLD}"/>
+      <rect x="14" y="84" width="92" height="16" rx="5" fill="#f2a93b"/>
+      <circle cx="22" cy="34" r="6" fill="${PINK}"/>
+      <circle cx="60" cy="24" r="6" fill="${PINK}"/>
+      <circle cx="98" cy="34" r="6" fill="${PINK}"/>
+      ${heart(60, 66, 0.2, R)}
+      <circle cx="34" cy="92" r="3" fill="${R}" stroke-width="2"/><circle cx="86" cy="92" r="3" fill="${R}" stroke-width="2"/>
+      <path d="M30 76 L34 50" stroke="#fff" stroke-width="3" opacity=".7"/>`),
+
+    bottle: svg(`
+      <path d="M14 74 A48 48 0 0 1 28 28" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-dasharray="6 6"/>
+      <path d="M106 46 A48 48 0 0 1 92 92" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-dasharray="6 6"/>
+      <g transform="rotate(-35 60 60)">
+        <rect x="54" y="10" width="12" height="28" rx="3" fill="${R2}"/>
+        <rect x="52" y="8" width="16" height="7" rx="2" fill="${D}"/>
+        <path d="M54 36 Q42 44 42 58 V100 Q42 110 52 110 H68 Q78 110 78 100 V58 Q78 44 66 36 Z" fill="${R2}"/>
+        <rect x="46" y="66" width="28" height="22" rx="5" fill="${W}"/>
+        ${heart(60, 77, 0.15, R)}
+        <path d="M48 52 V62" stroke="#fff" stroke-width="3" opacity=".7"/>
+      </g>`),
+
     broken: svg(`
       <path d="M60 96 C 20 70, 12 46, 28 32 C 40 22, 55 27, 60 40 L 53 52 L 64 62 L 55 74 L 62 84 Z" fill="${R}"/>
       <g transform="translate(7 3) rotate(9 60 60)">

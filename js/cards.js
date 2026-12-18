@@ -133,8 +133,46 @@ window.CARDS = [
     lose: [{ who: 'both', text: 'First to stop or pull away' }],
     note: 'Double-lock the cuffs and keep the key within reach. They come off the moment either of you asks.' },
 
+  { id: 'taste', title: 'Taste Test', type: 'contest', time: null, timeLabel: '3 tastes', art: 'strawberry',
+    setup: '{sub} is blindfolded. {dom} tastes something, then kisses {sub}, who guesses what it was. Do 3 tastes.',
+    lose: [{ who: 'sub', text: 'Gets 2 or more wrong' }, { who: 'dom', text: '{sub} gets all 3 right' }],
+    ideas: {
+      button: 'Taste ideas',
+      title: 'Taste ideas',
+      groups: [
+        { name: 'Sweet', items: [['🍫', 'Chocolate'], ['🍓', 'Strawberry'], ['🍯', 'Honey'], ['🍒', 'Cherry'], ['🍦', 'Whipped cream'], ['🍍', 'Pineapple']] },
+        { name: 'Fresh & sharp', items: [['🌿', 'Mint'], ['🍋', 'Lemon'], ['🍬', 'Cinnamon candy']] },
+        { name: 'Drinks', items: [['🍷', 'Wine'], ['☕', 'Coffee'], ['🥤', 'Soda']] }
+      ],
+      tip: 'Make it harder: pick tastes from the same family, like strawberry then cherry.'
+    } },
+
+  { id: 'icepass', title: 'Ice Pass', type: 'contest', time: null, timeLabel: '10 passes', art: 'icepass',
+    setup: 'Pass an ice cube back and forth, mouth to mouth, 10 times. No hands.',
+    lose: [{ who: 'both', text: 'Whoever drops it' }] },
+
+  { id: 'countkiss', title: 'Count the Kisses', type: 'contest', time: 60, art: 'kisscount',
+    setup: '{sub} is blindfolded and silently counts every kiss {dom} gives them. {dom} keeps count too. At the buzzer, {sub} says the number.',
+    lose: [{ who: 'sub', text: 'Off by more than 2' }, { who: 'dom', text: '{sub} is within 2' }] },
+
+  { id: 'roulette', title: 'Body Roulette', type: 'rule', time: 90, art: 'roulette', special: 'roulette',
+    setup: 'Start the timer and the app calls out a spot and a move every 15 seconds. {dom} switches right away.',
+    lose: [{ who: 'dom', text: 'Lags or skips a call' }, { who: 'sub', text: 'Guides {dom} anywhere else' }] },
+
+  { id: 'remote', title: 'Remote Control', type: 'rule', time: 120, art: 'remote',
+    setup: '{sub} holds an imaginary remote: “pause,” “rewind” (do that again), “slow-mo,” and “play.” {dom} obeys instantly.',
+    lose: [{ who: 'dom', text: 'Doesn’t obey right away' }, { who: 'sub', text: 'Uses the same command twice in a row' }] },
+
+  { id: 'simon', title: 'Simon Says', type: 'contest', time: null, timeLabel: '8 commands', art: 'crown',
+    setup: '{dom} gives {sub} commands. {sub} only obeys the ones that start with “Simon says.”',
+    lose: [{ who: 'sub', text: 'Obeys one without “Simon says,” or ignores one with it' }, { who: 'dom', text: '{sub} gets through 8 commands clean' }] },
+
   { id: 'confession', title: 'Confession', type: 'special', special: 'confession', time: null, timeLabel: 'No lives', art: 'candle',
     setup: '{drawer} asks one question about a fantasy or desire. {partner} answers, then {drawer} answers the same question. Either of you can skip, no penalty.',
+    lose: [], note: 'No lives at stake. Draw again after.' },
+
+  { id: 'truthdare', title: 'Truth or Dare', type: 'special', special: 'truthdare', time: null, timeLabel: 'No lives', art: 'bottle',
+    setup: '{drawer} picks Truth or Dare for {partner}, and the app deals a prompt. {partner} can skip anytime, no penalty.',
     lose: [], note: 'No lives at stake. Draw again after.' },
 
   { id: 'mercy', title: 'Mercy', type: 'special', special: 'mercy', time: null, timeLabel: 'Bonus', art: 'bandage',
@@ -150,3 +188,57 @@ window.CARDS = [
     lose: [] }
 ];
 window.CARDS.forEach((c, i) => { c.n = i + 1; });
+
+/* Body Roulette calls */
+window.ROULETTE = {
+  spots: ['Neck', 'Ear', 'Collarbone', 'Chest', 'Stomach', 'Hips', 'Inner thighs', 'Lower back', 'Shoulders', 'Wrists', 'Lips', 'Jawline'],
+  moves: [['💋', 'Kiss'], ['👅', 'Lick'], ['🦷', 'Light bite'], ['🌬️', 'Breathe on'], ['✋', 'Stroke'], ['👆', 'Fingertips']]
+};
+
+/* Truth or Dare prompts. {drawer} picks, {partner} answers or does it. */
+window.TRUTH_OR_DARE = {
+  truth: [
+    'What was your first thought when you saw {drawer}?',
+    'What’s something {drawer} does that drives you crazy in a good way?',
+    'Where’s your favorite place to be kissed?',
+    'Which outfit of {drawer}’s is your favorite?',
+    'What’s a fantasy you’ve never told {drawer}?',
+    'What’s the best night you’ve had together, and why?',
+    'What’s one thing you want {drawer} to do more of?',
+    'When did you first want to kiss {drawer}?',
+    'What’s your favorite thing about {drawer}’s body?',
+    'What’s something new you’d like to try together?',
+    'What’s the most attractive thing {drawer} has ever said to you?',
+    'Would you rather be Dom or Sub tonight? Why?',
+    'What song puts you in the mood?',
+    'What was your last daydream about {drawer}?',
+    'What’s one word for how {drawer} kisses?',
+    'What’s a compliment for {drawer} you’ve never said out loud?',
+    'How would your perfect date night end?',
+    'What’s one thing that instantly turns you on?',
+    'What’s something you’ve always wanted {drawer} to say to you?',
+    'What’s the most unexpected moment you’ve wanted {drawer}?'
+  ],
+  dare: [
+    'Kiss {drawer} anywhere they choose.',
+    'Give {drawer} a 30-second neck massage.',
+    'Whisper what you want to do to {drawer} later.',
+    'Take off one piece of clothing.',
+    'Kiss {drawer} slowly for 20 seconds without using your hands.',
+    'Trace a heart on {drawer}’s back with your fingertip.',
+    'Look {drawer} in the eyes and describe your favorite thing about them.',
+    'Sit in {drawer}’s lap until the next card is done.',
+    'Leave a trail of five kisses from {drawer}’s wrist to their shoulder.',
+    'Give {drawer} a slow kiss on the neck.',
+    'Gently bite {drawer}’s lower lip.',
+    'Pick a song and slow dance with {drawer} for one minute.',
+    'Run an ice cube along {drawer}’s collarbone.',
+    'Kiss {drawer}’s hand, then work your way up their arm.',
+    'Breathe slowly along {drawer}’s neck without touching.',
+    'Tug at {drawer}’s collar or strap with your teeth.',
+    'Tell {drawer} exactly how you want to be kissed, then let them try.',
+    'Send {drawer} a flirty text, even though they’re right next to you.',
+    'Let {drawer} pick one spot, and kiss it for 15 seconds.',
+    'Blow a slow breath from {drawer}’s ear down to their shoulder.'
+  ]
+};

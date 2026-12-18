@@ -147,7 +147,82 @@
   function setupTimer(card) {
     stopTick();
     timer = blankTimer();
+    lastRouletteIdx = null;
+    tdCurrent = null;
     if (card && card.time) { timer.duration = card.time; timer.remaining = card.time * 1000; }
+    if (card && card.special === 'roulette' && S && S.current) S.current.calls = makeRouletteCalls(card.time);
+  }
+
+  /* ---------- Body Roulette ---------- */
+  let lastRouletteIdx = null;
+  const ROULETTE_STEP = 15000;
+
+  function makeRouletteCalls(seconds) {
+    const n = Math.ceil(seconds * 1000 / ROULETTE_STEP);
+    const calls = [];
+    let prev = null;
+    for (let i = 0; i < n; i++) {
+      let c;
+      do {
+        c = [Math.floor(Math.random() * ROULETTE.spots.length), Math.floor(Math.random() * ROULETTE.moves.length)];
+      } while (prev && (c[0] === prev[0] || c[1] === prev[1]));
+      calls.push(c);
+      prev = c;
+    }
+    return calls;
+  }
+
+  function updateRoulette() {
+    const box = document.getElementById('roulette');
+    if (!box || !S.current || !S.current.calls) return;
+    const calls = S.current.calls;
+    const total = timer.duration * 1000;
+    const started = timer.running || timer.done || timer.remaining < total;
+    if (!started) {
+      if (box.dataset.idx !== 'idle') {
+        box.innerHTML = `<div class="r-idle">🎰 Tap <b>Start</b> to spin</div>`;
+        box.dataset.idx = 'idle';
+      }
+      lastRouletteIdx = null;
+      return;
+    }
+    const elapsedMs = total - timer.remaining;
+    const idx = Math.min(calls.length - 1, Math.floor(elapsedMs / ROULETTE_STEP));
+    const changed = idx !== lastRouletteIdx;
+
+    if (box.dataset.idx !== String(idx)) {
+      const [si, mi] = calls[idx];
+      const [icon, move] = ROULETTE.moves[mi];
+      box.innerHTML = `
+        <div class="r-call ${changed && timer.running ? 'spin' : ''}">
+          <span class="r-icon">${icon}</span>
+          <span class="r-text"><span class="r-move">${move}</span><span class="r-spot">${ROULETTE.spots[si]}</span></span>
+        </div>
+        <div class="r-meta"></div>`;
+      box.dataset.idx = String(idx);
+    }
+    const nextIn = timer.done || idx === calls.length - 1 ? null : Math.ceil((ROULETTE_STEP - (elapsedMs % ROULETTE_STEP)) / 1000);
+    box.querySelector('.r-meta').textContent =
+      `${timer.done ? 'Time’s up' : nextIn ? `Next call in ${nextIn}s` : 'Last call'} · ${idx + 1}/${calls.length}`;
+
+    if (changed && timer.running && lastRouletteIdx !== null) {
+      beep(1046, 0.12, 0, 0.16); beep(1318, 0.16, 0.12, 0.16);
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) { /* ignore */ }
+    }
+    lastRouletteIdx = idx;
+  }
+
+  /* ---------- Truth or Dare ---------- */
+  let tdCurrent = null;
+  const tdUsed = { truth: new Set(), dare: new Set() };
+
+  function dealTD(kind) {
+    const list = TRUTH_OR_DARE[kind];
+    if (tdUsed[kind].size >= list.length) tdUsed[kind].clear();
+    let i;
+    do { i = Math.floor(Math.random() * list.length); } while (tdUsed[kind].has(i));
+    tdUsed[kind].add(i);
+    tdCurrent = { kind, text: list[i] };
   }
 
   function startTimer() {
@@ -212,6 +287,7 @@
     box.classList.toggle('done', timer.done);
     box.classList.toggle('low', timer.running && timer.remaining <= 10000);
     btn.textContent = timer.running ? 'Pause' : timer.done ? 'Restart' : (timer.remaining < timer.duration * 1000 ? 'Resume' : 'Start');
+    updateRoulette();
   }
 
   /* ---------- game clock ---------- */
@@ -432,6 +508,28 @@
     if (card.special === 'confession') {
       return `<button class="btn primary big" data-action="special-done">Done. ${name(d)} draws again</button>`;
     }
+    if (card.special === 'truthdare') {
+      const ctx = roleCtx();
+      if (!tdCurrent) {
+        return `
+          <p class="ctrl-label">${name(d)}, pick one for ${name(1 - d)}:</p>
+          <div class="row big-choice">
+            <button class="btn primary big" data-action="td" data-kind="truth">Truth</button>
+            <button class="btn big td-dare" data-action="td" data-kind="dare">Dare</button>
+          </div>`;
+      }
+      const other = tdCurrent.kind === 'truth' ? 'dare' : 'truth';
+      return `
+        <div class="td-card panel ${tdCurrent.kind}">
+          <div class="td-kind">${tdCurrent.kind === 'truth' ? 'Truth' : 'Dare'} for ${name(1 - d)}</div>
+          <p class="td-text">${fill(tdCurrent.text, ctx)}</p>
+        </div>
+        <div class="row">
+          <button class="btn" data-action="td" data-kind="${tdCurrent.kind}">↻ Another one</button>
+          <button class="btn ghost" data-action="td" data-kind="${other}">Switch to ${other === 'truth' ? 'Truth' : 'Dare'}</button>
+        </div>
+        <button class="btn primary big" data-action="special-done">Done. ${name(d)} draws again</button>`;
+    }
     if (card.special === 'mercy') {
       if (S.players[d].lives < 3) {
         return `<button class="btn primary big" data-action="mercy-life">♥ Give ${name(d)} a life back</button>`;
@@ -477,8 +575,11 @@
     const ideasBtn = card.ideas
       ? `<button class="btn ideas-btn" data-action="ideas" data-id="${card.id}">💡 ${card.ideas.button}</button>` : '';
 
+    const rouletteBox = card.special === 'roulette' ? `<div class="roulette panel" id="roulette"></div>` : '';
+
     return `
       ${ideasBtn}
+      ${rouletteBox}
       ${timerBlock}
       <div class="life-btns">${lifeBtn(c.dom)}${lifeBtn(1 - c.dom)}</div>
       <div class="row">
@@ -649,6 +750,7 @@
     'age-yes'() { store.set(AGE, true); render(); },
     resume() { renderSetup.forced = false; render(); requestWake(); },
     rules() { rulesModal(); },
+    td(b) { dealTD(b.dataset.kind); render(); },
     ideas(b) {
       const card = byId[b.dataset.id];
       if (!card || !card.ideas) return;
