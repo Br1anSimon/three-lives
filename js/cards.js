@@ -116,22 +116,22 @@ window.CARDS = [
   { id: 'cuffed', title: 'Cuffed', type: 'rule', time: 120, art: 'cuffs',
     setup: '{sub} is cuffed in front. {sub} gets one request, and {dom} has to grant it.',
     lose: [{ who: 'sub', text: 'Pulls {dom} in with cuffed hands' }, { who: 'dom', text: 'Ignores the request' }],
-    note: 'Quick-release cuffs only. They come off the moment either of you asks.' },
+    note: 'Double-lock the cuffs and keep the key within reach. They come off the moment either of you asks.' },
 
   { id: 'keyholder', title: 'Key Holder', type: 'contest', time: 90, art: 'key',
     setup: '{sub} is cuffed in front. {dom} tucks the key somewhere on their own body (waistband, strap, pocket). {sub} has to get it using only their mouth.',
     lose: [{ who: 'sub', text: 'Doesn’t get the key in time' }, { who: 'dom', text: '{sub} gets the key' }],
-    note: 'Quick-release cuffs only, so the key is just for the game.' },
+    note: 'Double-lock the cuffs and keep a spare key within reach. They come off the moment either of you asks.' },
 
   { id: 'handsup', title: 'Hands Up', type: 'rule', time: 120, art: 'handsup',
     setup: '{sub} is cuffed and rests their hands above their head on the pillow. Nothing holds them there. {dom} teases freely.',
     lose: [{ who: 'sub', text: 'Hands come down' }, { who: 'dom', text: 'Stops touching {sub}' }],
-    note: 'Quick-release cuffs only. They come off the moment either of you asks.' },
+    note: 'Double-lock the cuffs and keep the key within reach. They come off the moment either of you asks.' },
 
   { id: 'linked', title: 'Linked', type: 'contest', time: 120, art: 'linked',
     setup: 'Cuff one of {dom}’s wrists to one of {sub}’s. You both tease each other with your free hand.',
     lose: [{ who: 'both', text: 'First to stop or pull away' }],
-    note: 'Quick-release cuffs only. They come off the moment either of you asks.' },
+    note: 'Double-lock the cuffs and keep the key within reach. They come off the moment either of you asks.' },
 
   { id: 'confession', title: 'Confession', type: 'special', special: 'confession', time: null, timeLabel: 'No lives', art: 'candle',
     setup: '{drawer} asks one question about a fantasy or desire. {partner} answers, then {drawer} answers the same question. Either of you can skip, no penalty.',
