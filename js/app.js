@@ -2,6 +2,7 @@
 (function () {
   'use strict';
 
+  const APP_VERSION = 'v12';
   const STORE = 'threeLives.game.v1';
   const PREFS = 'threeLives.prefs.v1';
   const AGE = 'threeLives.age.v1';
@@ -480,6 +481,7 @@
   }
 
   function finishRound(sameDrawer = false) {
+    if (window.__pendingReload) { window.__pendingReload = false; setTimeout(() => location.reload(), 1500); }
     stopTick();
     timer = blankTimer();
     if (S.current) S.discard.push(S.current.id);
@@ -902,7 +904,7 @@
           ${nameNote}
         </div>
         <div class="field"><span class="label">Read cards aloud when drawn</span>
-          <div class="pills">${readOpt('off', 'Off')}${readOpt('title', 'Title & Dom')}${readOpt('full', 'Whole card')}</div>
+          <div class="pills">${readOpt('off', 'Off')}${readOpt('title', 'Title only')}${readOpt('full', 'Whole card')}</div>
         </div>
         <label class="field device-only ${st.engine === 'studio' ? 'dim' : ''}"><span class="label">Phone voice <span class="muted">(fallback)</span></span>
           <select id="v-voice" class="select">
@@ -944,7 +946,8 @@
         <button class="btn big" data-action="restart">Restart with the same players</button>
         <button class="btn big ghost" data-action="quit">Quit to setup</button>
         <button class="btn big ghost" data-action="close-modal">Close</button>
-      </div>`);
+      </div>
+      <p class="muted small center">Three Lives ${APP_VERSION}</p>`);
   }
 
   /* ---------- actions ---------- */
@@ -1116,7 +1119,16 @@
 
   /* ---------- installable app (offline support) ---------- */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    });
+    // When a new version takes over, reload so the new code runs (waits until the current round is over)
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return;
+      if (S && S.current) { window.__pendingReload = true; return; }
+      reloading = true; location.reload();
+    });
   }
 
   /* ---------- boot ---------- */

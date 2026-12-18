@@ -1,5 +1,5 @@
 /* Three Lives — offline support. Bump VERSION whenever you change a file. */
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = `three-lives-${VERSION}`;
 const CORE = [
   './',
@@ -48,7 +48,7 @@ self.addEventListener('fetch', e => {
 
   // App files: network first (so updates show up), cache as fallback offline
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
