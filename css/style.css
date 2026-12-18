@@ -515,3 +515,6 @@ b.n.sub { color: var(--blush); }
   padding: 12px; font: inherit; font-size: .92rem;
 }
 input[type="range"] { width: 100%; accent-color: var(--red); }
+
+.field.dim { opacity: .45; }
+.warn { color: var(--gold); margin: 6px 0 0; }

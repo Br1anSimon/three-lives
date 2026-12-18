@@ -883,29 +883,39 @@
       const star = Voice.score(v) >= 40 ? '★ ' : '';
       return `<option value="${esc(v.voiceURI)}" ${st.voiceURI === v.voiceURI ? 'selected' : ''}>${star}${esc(v.name)} (${esc(v.lang)})</option>`;
     }).join('');
+    const studio = Voice.studio;
+    const names = studio && studio.names ? studio.names : [];
+    const nameNote = studio && S && !S.players.every(pl => names.includes(pl.name))
+      ? `<p class="warn small">The studio voice is recorded for ${names.map(esc).join(' &amp; ')}. Lines with other names use the phone voice.</p>` : '';
+    const engOpt = (v, label) => `<label class="pill"><input type="radio" name="v-engine" value="${v}" ${st.engine === v ? 'checked' : ''}><span>${label}</span></label>`;
     const readOpt = (v, label) => `<label class="pill"><input type="radio" name="v-read" value="${v}" ${st.read === v ? 'checked' : ''}><span>${label}</span></label>`;
     openModal(`
       <h3>Voice & sound</h3>
       <div class="vs">
         <label class="switch-row"><span><b>Voice callouts</b><br><span class="muted small">Calls, countdowns, cues, and lives out loud</span></span>
           <input type="checkbox" class="switch" data-setting="on" ${st.on ? 'checked' : ''}></label>
+        <div class="field"><span class="label">Voice style</span>
+          <div class="pills">${engOpt('studio', '🎙️ Studio (sultry)')}${engOpt('device', '📱 Phone voice')}</div>
+          ${studio ? '' : '<p class="muted small">Studio voice is loading…</p>'}
+          ${nameNote}
+        </div>
         <div class="field"><span class="label">Read cards aloud when drawn</span>
           <div class="pills">${readOpt('off', 'Off')}${readOpt('title', 'Title & Dom')}${readOpt('full', 'Whole card')}</div>
         </div>
-        <label class="field"><span class="label">Voice</span>
+        <label class="field device-only ${st.engine === 'studio' ? 'dim' : ''}"><span class="label">Phone voice <span class="muted">(fallback)</span></span>
           <select id="v-voice" class="select">
             <option value="" ${!st.voiceURI ? 'selected' : ''}>Auto${best ? ` (${esc(best.name)})` : ''}</option>
             ${opts}
           </select>
         </label>
-        <label class="field"><span class="label">Speed · <span id="v-rate-val">${st.rate.toFixed(2)}×</span></span>
+        <label class="field device-only ${st.engine === 'studio' ? 'dim' : ''}"><span class="label">Phone voice speed · <span id="v-rate-val">${st.rate.toFixed(2)}×</span></span>
           <input type="range" id="v-rate" min="0.7" max="1.3" step="0.05" value="${st.rate}"></label>
         <label class="field"><span class="label">Voice volume</span>
           <input type="range" id="v-vol" min="0.2" max="1" step="0.05" value="${st.volume}"></label>
         <label class="switch-row"><span><b>Beeps & chimes</b></span>
           <input type="checkbox" class="switch" data-setting="sfx" ${st.sfx ? 'checked' : ''}></label>
         <button class="btn big" data-action="voice-test">▶ Test voice</button>
-        <p class="muted small">Better voices are free. On iPhone, go to Settings → Accessibility → Spoken Content → Voices → English and download one marked <b>Enhanced</b> or <b>Premium</b>. If it shows up in the list above, pick it. ★ marks the best voices found. If you hear nothing, check the silent switch and volume.</p>
+        <p class="muted small">If you hear nothing, turn the volume up. If it’s still silent, flip the silent switch off.</p>
       </div>
       <button class="btn primary big" data-action="close-modal">Done</button>`);
   }
@@ -915,6 +925,7 @@
     const t = e.target;
     if (t.dataset && t.dataset.setting) { Voice.set(t.dataset.setting, t.checked); if (t.dataset.setting === 'on') render(); }
     else if (t.name === 'v-read') Voice.set('read', t.value);
+    else if (t.name === 'v-engine') { Voice.set('engine', t.value); Voice.unlock(); voiceModal(); speak('This voice?', { priority: true }); }
     else if (t.id === 'v-voice') { Voice.setVoice(t.value); Voice.unlock(); speak('This voice?', { priority: true }); }
     else if (t.id === 'v-rate') { Voice.set('rate', Number(t.value)); const l = document.getElementById('v-rate-val'); if (l) l.textContent = Number(t.value).toFixed(2) + '×'; }
     else if (t.id === 'v-vol') Voice.set('volume', Number(t.value));

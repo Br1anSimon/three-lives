@@ -9,7 +9,7 @@ Plain HTML/CSS/JS with no build step and no dependencies. Works great on a phone
 - 23-card deck with original clip-art illustrations and a 3D flip animation
 - Player names drop right into each card ("**Kayla** keeps a hand on **Brian**…")
 - Built-in round timer with beeps, a countdown, and vibration on phones
-- **Voice callouts** (offline, built-in speech): card announcements, live calls (Body Roulette, Obey, Vibe Check, Slow Burn, Power Shift), time warnings, spoken countdown, mid-round cues, and life updates. Pick the voice, speed, and volume under Menu → Voice & sound
+- **Voice callouts** in a warm, sultry studio voice (pre-recorded with the open-source Kokoro neural TTS, works offline). Falls back to the phone's built-in voice for any line without a recording: card announcements, live calls (Body Roulette, Obey, Vibe Check, Slow Burn, Power Shift), time warnings, spoken countdown, mid-round cues, and life updates. Pick the voice, speed, and volume under Menu → Voice & sound
 - Life tracking, with a max of one life per person per round and undo for misclicks
 - Safeword button: ends the round and gives back any lives lost that round
 - Optional 20/30/45-minute game limit with a Sudden Death tiebreaker
@@ -74,6 +74,11 @@ css/style.css     dark/red theme
 js/art.js         SVG clip-art illustrations
 js/cards.js       the deck
 js/voice.js       voice callouts
+audio/            pre-recorded voice clips + manifest.json
 js/app.js         game logic
 assets/favicon.svg
 ```
+
+## Re-recording the voice
+
+The studio clips are recorded for the player names **Brian** and **Kylie**. Lines with other names, or new cards, use the phone voice until the clips are regenerated with the Kokoro TTS model (voice blend: 60% `af_bella` + 40% `af_nicole`, speed 0.88).
