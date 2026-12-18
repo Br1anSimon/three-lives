@@ -177,8 +177,8 @@ window.CARDS = [
     lose: [{ who: 'sub', text: 'Moves' }, { who: 'dom', text: 'Stops touching {sub}' }] },
 
   { id: 'obey', title: 'Obey', type: 'rule', time: 120, art: 'megaphone',
-    caller: { type: 'obey', step: 20, idle: '📣 Tap <b>Start</b> for the first command' },
-    setup: 'Start the timer. Every 20 seconds the app deals a new command. {dom} gives it, and {sub} obeys until the next one.',
+    caller: { type: 'obey', step: 30, idle: '📣 Tap <b>Start</b> for the first command' },
+    setup: 'Start the timer. Every 30 seconds the app deals a new command. {dom} gives it, and {sub} obeys until the next one.',
     lose: [{ who: 'sub', text: 'Disobeys a command' }, { who: 'dom', text: 'Doesn’t give the command' }] },
 
   { id: 'shift', endSay: 'Time! Power Shift over.', title: 'Power Shift', type: 'contest', time: 180, art: 'swap',

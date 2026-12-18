@@ -1,5 +1,5 @@
 /* Three Lives — offline support. Bump VERSION whenever you change a file. */
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = `three-lives-${VERSION}`;
 const CORE = [
   './',

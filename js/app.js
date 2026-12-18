@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v12';
+  const APP_VERSION = 'v13';
   const STORE = 'threeLives.game.v1';
   const PREFS = 'threeLives.prefs.v1';
   const AGE = 'threeLives.age.v1';
